@@ -30,6 +30,7 @@
                 </Setter>
             </Style>
         </Grid.Resources>
+        <Grid x:Name="Editor">
         <Grid.RowDefinitions>
             <RowDefinition Height="42"/>
             <RowDefinition Height="53"/>
@@ -83,6 +84,7 @@
                 <Border Width="1" Height="13" Background="#33122659" Margin="2,0"/>
                 <Button Style="{StaticResource Clear}" Click="NewClick" ToolTipService.ToolTip="新建项目  Ctrl+N" AutomationProperties.Name="新建项目"><FontIcon FontSize="14" Glyph="&#xE710;"/></Button>
                 <Button Style="{StaticResource Clear}" Click="OpenClick" ToolTipService.ToolTip="打开项目  Ctrl+O" AutomationProperties.Name="打开项目"><FontIcon FontSize="14" Glyph="&#xE8B7;"/></Button>
+                <Button x:Name="RecoveryButton" Style="{StaticResource Clear}" Click="RecoveryClick" ToolTipService.ToolTip="恢复草稿或历史版本" AutomationProperties.Name="恢复草稿或历史版本"><FontIcon FontSize="14" Glyph="&#xE81C;"/></Button>
                 <Button Style="{StaticResource Clear}" Click="SaveClick" ToolTipService.ToolTip="保存项目  Ctrl+S" AutomationProperties.Name="保存项目"><FontIcon FontSize="14" Glyph="&#xE74E;"/></Button>
                 <Button Style="{StaticResource Clear}" Click="SettingsClick" ToolTipService.ToolTip="偏好设置" AutomationProperties.Name="偏好设置"><FontIcon FontSize="14" Glyph="&#xE713;"/></Button>
             </StackPanel>
@@ -171,6 +173,7 @@
                 <HyperlinkButton NavigateUri="https://luxoep.github.io/zh-Hans/docs/intro" VerticalAlignment="Center" MinHeight="0" FontSize="11.5" Padding="2,0" Foreground="#1661B5" Content="Jerry 开发笔记  ↗"/>
             </StackPanel>
         </Grid>
-        <Grid x:Name="PresentationHost" Grid.RowSpan="4" Visibility="Collapsed"/>
+        </Grid>
+        <Grid x:Name="PresentationHost" Visibility="Collapsed" TabFocusNavigation="Cycle"/>
     </Grid>
 </Window>

@@ -27,9 +27,9 @@ internal static class DesignReport
         Line();
         Line("## 项目需求");
         Line();
-        Line($"预计 {plan.Users} 人使用，{(plan.Intranet ? "仅内网访问" : "允许外部访问")}。");
+        Line($"预计 {plan.Users} 人使用，{(plan.Intranet ? "仅限内网访问" : "未限定内网")}，{(plan.WindowsServer ? "已有 Windows Server" : "未确认 Windows Server")}。");
         Line();
-        foreach (var (label, on) in new[] { ("已有 Windows Server",plan.WindowsServer),("手机访问",plan.Mobile),("离线操作",plan.Offline),("实时更新",plan.Realtime) })
+        foreach (var (label, on) in new[] { ("手机访问",plan.Mobile),("离线操作",plan.Offline),("实时更新",plan.Realtime) })
             Line($"- [{(on ? "x" : " ")}] {label}");
         if (!string.IsNullOrWhiteSpace(plan.Notes))
         {
@@ -80,6 +80,12 @@ internal static class DesignReport
             }
             Graph(false);
             Graph(true);
+            if (board.Edges.Length > 0)
+            {
+                var counts = DeploymentRoutes.Count(board.Edges, board.Nodes.ToDictionary(n => n.Id, n => n.Location));
+                Line();
+                Line($"连接明细 · {counts.Total}　{counts.Summary}");
+            }
             Line();
             Line("### 工作台核对项");
             Line();
@@ -106,7 +112,7 @@ internal static class DesignReport
             Line($"- 部署位置不同　{Join(diff.Moved)}");
             string Only(string name) => legacy ? $"仅{name} 的连线" : $"仅 {name} 的连线";
             foreach (var (label, edges) in new[] { ("共用的连线", diff.SharedEdges), (Only(name0), diff.EdgesA), (Only(name1), diff.EdgesB) })
-                Line($"- {label}　{(edges.Length == 0 ? "无" : string.Join("、", edges.Select(Studio.EdgeText)))}");
+                Line($"- {label}　{(edges.Length == 0 ? "无" : string.Join("、", edges.Select(edge => Escape(Studio.EdgeText(edge)))))}");
         }
         Line();
         Line("适用方向和知识指引根据各行引用的 Jerry 开发笔记整理。购物车、连线和部署位置来自项目配置，核对项由工作台根据项目条件生成。");

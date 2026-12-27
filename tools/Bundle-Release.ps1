@@ -71,6 +71,13 @@ function New-VerifiedBundle([string]$Base, [string]$FolderName, [string]$Destina
 }
 
 $sourceFiles = @(
+    # Only the project's verified public DER certificate may be included as source.
+    $public = Get-Item -LiteralPath (Join-Path $root 'packaging\JerryWorkstation-Professional.cer')
+    if (($public.Attributes -band [FileAttributes]::ReparsePoint) -or
+        (Get-FileHash -LiteralPath $public.FullName).Hash -ne '3CA697EBDE723C3932852AA5134F97590198A9DD261B95C1718391CCBF69BD3F') {
+        throw 'Review the public certificate before including it in the source archive.'
+    }
+    $public
     foreach ($name in '.gitignore','JerryWorkstation.sln','Directory.Build.props','version.json','README.md','README.zh-CN.md','PLAN.md') {
         $item = Get-Item -Force -LiteralPath (Join-Path $root $name)
         if ($item.PSIsContainer -or ($item.Attributes -band [FileAttributes]::ReparsePoint)) { throw "Invalid input: $name" }

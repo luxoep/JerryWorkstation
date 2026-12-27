@@ -1,6 +1,3 @@
-INSERT INTO projects (id, name, updated_at, document)
-VALUES ($id, $name, $updatedAt, $document)
-ON CONFLICT(id) DO UPDATE SET
-    name       = excluded.name,
-    updated_at = excluded.updated_at,
-    document   = excluded.document;
+UPDATE projects
+SET name = $name, updated_at = $updatedAt, document = $document, revision = $revision
+WHERE id = $id AND revision = $expected;

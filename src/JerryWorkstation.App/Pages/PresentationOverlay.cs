@@ -35,6 +35,7 @@ internal sealed class PresentationOverlay : UserControl
     private sealed record FlowDot(Point P0, Point P1, Point P2, Point P3, Grid Dot, double Offset);
 
     private readonly MainWindow _shell;
+    private ProjectPlan? _snapshot;
     private readonly BrandMark _brandMark = new(24);
     private readonly TextBlock _projectTitle = Single("", 15, White, true);
     private readonly TextBlock _slideBadgeText = Single("", 11.5, Aqua, true);
@@ -180,8 +181,9 @@ internal sealed class PresentationOverlay : UserControl
         AutomationProperties.SetName(exitButton, "退出演示");
 
         var topBar = Columns(10,
-            (-1, Row(9, _brandMark, _projectTitle, slideBadge, versionChip)),
+            (-1, Columns(9, (24, _brandMark), (-1, _projectTitle), (-1, slideBadge), (0, versionChip))),
             (0, Row(8, _flowButton, exitButton)));
+        slideBadge.HorizontalAlignment = HorizontalAlignment.Left;
         topBar.Margin = new Thickness(26, 44, 26, 6);
 
         // Bottom floating glass pager.
@@ -192,7 +194,18 @@ internal sealed class PresentationOverlay : UserControl
         _nextButton.Width = _nextButton.Height = 30;
         _nextButton.CornerRadius = new CornerRadius(15);
 
-        var pagerContent = Row(10, _prevButton, _dotsPanel, _counterText, _nextButton);
+        // Scroll only the titles. Keep step buttons and the page count visible for large decks.
+        var titles = new ScrollViewer
+        {
+            Content = _dotsPanel,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollMode = ScrollMode.Enabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalScrollMode = ScrollMode.Disabled,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            IsTabStop = false
+        };
+        var pagerContent = Columns(10, (30, _prevButton), (-1, titles), (0, _counterText), (30, _nextButton));
         _pagerBar = new Border
         {
             Background = Ui.Glass(true, true),
@@ -224,12 +237,14 @@ internal sealed class PresentationOverlay : UserControl
         Content = root;
     }
 
-    internal void Open()
+    internal void Open(ProjectPlan snapshot)
     {
         StopFlow();
+        _snapshot = snapshot.Snapshot();
         _prevSlideIndex = -1;
         _pagerBar.Background = Ui.Glass(_shell.Glass, true);
-        BuildDeck();
+        BuildDeck(_snapshot);
+        BuildPager();
         ShowSlide(0, animate: false);
         Visuals.Reveal(_pagerBar, 0f, 18f, 340, delayMs: 60);
         _brandMark.SetState(BrandState.Presenting, Animate);
@@ -239,16 +254,21 @@ internal sealed class PresentationOverlay : UserControl
     internal void Close()
     {
         StopFlow();
+        _snapshot = null;
+        _slides.Clear();
+        _activeFlows.Clear();
+        _dotsPanel.Children.Clear();
+        _stage.Child = null;
         _brandMark.SetState(BrandState.Presenting, false);
     }
 
-    private void BuildDeck()
+    private void BuildDeck(ProjectPlan plan)
     {
         _slides.Clear();
-        var plan = _shell.Plan;
         var design = plan.Design!;
         _projectTitle.Text = string.IsNullOrWhiteSpace(plan.Name) ? "未命名项目" : plan.Name;
 
+        ToolTipService.SetToolTip(_projectTitle, _projectTitle.Text);
         _slides.Add(new SlideEntry(SlideKind.Overview, "需求概览", "概览"));
 
         var groups = design.AllGroups();
@@ -278,16 +298,16 @@ internal sealed class PresentationOverlay : UserControl
     private void ShowSlide(int index, bool animate = true)
     {
         StopFlow();
-        if (_slides.Count == 0) return;
+        if (_snapshot is not { } plan || _slides.Count == 0) return;
         _index = Math.Clamp(index, 0, _slides.Count - 1);
         int direction = _prevSlideIndex < 0 ? 0 : (_index >= _prevSlideIndex ? 1 : -1);
         var entry = _slides[_index];
         _slideBadgeText.Text = entry.Badge;
+        ToolTipService.SetToolTip(_slideBadgeText, entry.Badge);
         _counterText.Text = $"{_index + 1:00} / {_slides.Count:00}";
         _prevButton.IsEnabled = _index > 0;
         _nextButton.IsEnabled = _index < _slides.Count - 1;
 
-        var plan = _shell.Plan;
         var design = plan.Design!;
 
         _activeFlows.Clear();
@@ -313,8 +333,9 @@ internal sealed class PresentationOverlay : UserControl
         }
 
         _stage.Child = body;
+        if (_prevSlideIndex >= 0) UpdatePagerButton(_prevSlideIndex, false);
+        UpdatePagerButton(_index, true);
         _prevSlideIndex = _index;
-        RebuildPagerDots();
         if (animate)
         {
             if (direction != 0)
@@ -330,28 +351,38 @@ internal sealed class PresentationOverlay : UserControl
         if (next >= 0 && next < _slides.Count) ShowSlide(next);
     }
 
-    private void RebuildPagerDots()
+    private void UpdatePagerButton(int index, bool active)
+    {
+        var button = (Button)_dotsPanel.Children[index];
+        button.Background = Brush(active ? 0xFFFFFFFFu : 0x45FFFFFFu);
+        button.BorderBrush = Brush(active ? 0x40096ADEu : 0x00FFFFFFu);
+        ((TextBlock)button.Content).Foreground = Brush(active ? Aqua : Muted);
+        if (active) button.StartBringIntoView();
+    }
+
+    private void BuildPager()
     {
         _dotsPanel.Children.Clear();
         for (int i = 0; i < _slides.Count; i++)
         {
             int target = i;
-            bool active = i == _index;
             var slide = _slides[i];
             var pill = new Button
             {
-                Background = Brush(active ? 0xFFFFFFFFu : 0x45FFFFFFu),
-                BorderBrush = Brush(active ? 0x40096ADEu : 0x00FFFFFFu),
+                Background = Brush(0x45FFFFFF),
+                BorderBrush = Brush(0x00FFFFFF),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(active ? 10 : 8, 4, active ? 10 : 8, 4),
-                Content = Single(slide.ShortTitle, 11.5, active ? Aqua : Muted, active)
+                MaxWidth = 180,
+                Padding = new Thickness(9, 4, 9, 4),
+                Content = Single(slide.ShortTitle, 11.5, Muted, true)
             };
-            pill.Resources["ButtonBackgroundPointerOver"] = Brush(active ? 0xFFFFFFFFu : 0x88FFFFFFu);
-            pill.Resources["ButtonBackgroundPressed"] = Brush(active ? 0xFFF4F8FFu : 0xAAFFFFFFu);
-            pill.Resources["ButtonBorderBrushPointerOver"] = Brush(active ? 0x40096ADEu : 0x00FFFFFFu);
-            pill.Resources["ButtonBorderBrushPressed"] = Brush(active ? 0x55096ADEu : 0x00FFFFFFu);
+            pill.Resources["ButtonBackgroundPointerOver"] = Brush(0xEEFFFFFF);
+            pill.Resources["ButtonBackgroundPressed"] = Brush(0xFFF4F8FF);
+            pill.Resources["ButtonBorderBrushPointerOver"] = Brush(0x40096ADE);
+            pill.Resources["ButtonBorderBrushPressed"] = Brush(0x55096ADEu);
             AutomationProperties.SetName(pill, $"跳转到第 {i + 1} 页 {slide.Badge}");
+            ToolTipService.SetToolTip(pill, slide.Badge);
             pill.Click += (_, _) =>
             {
                 if (target != _index) ShowSlide(target);
@@ -462,8 +493,8 @@ internal sealed class PresentationOverlay : UserControl
 
         var pills = Row(8,
             KeynotePill($"预计 {plan.Users:N0} 人使用", Aqua, true),
-            KeynotePill(plan.Intranet ? "仅限内网访问" : "允许外网访问", plan.Intranet ? Aqua : Lilac, true),
-            KeynotePill(plan.WindowsServer ? "已有 Windows Server" : "非 Windows Server", plan.WindowsServer ? ColorOf("Host") : Muted, plan.WindowsServer),
+            KeynotePill(plan.Intranet ? "仅限内网访问" : "未限定内网", plan.Intranet ? Aqua : Lilac, true),
+            KeynotePill(plan.WindowsServer ? "已有 Windows Server" : "未确认 Windows Server", plan.WindowsServer ? ColorOf("Host") : Muted, plan.WindowsServer),
             KeynotePill("手机访问", plan.Mobile ? ColorOf("Client") : Muted, plan.Mobile),
             KeynotePill("离线操作", plan.Offline ? Amber : Muted, plan.Offline),
             KeynotePill("实时更新", plan.Realtime ? Lilac : Muted, plan.Realtime));
@@ -477,8 +508,7 @@ internal sealed class PresentationOverlay : UserControl
             Txt(notesText, 14, string.IsNullOrWhiteSpace(plan.Notes) ? Muted : White));
         var quoteCard = Card(Columns(14, (3.5, quoteBar), (-1, quoteBody)), 16, 18, 0xD8FFFFFF);
 
-        var allGroups = design.AllGroups();
-        var visibleGroups = allGroups.Take(4).ToArray();
+        var visibleGroups = design.AllGroups();
         var groupGrid = new Grid { ColumnSpacing = 14, RowSpacing = 14 };
         if (visibleGroups.Length <= 1)
         {
@@ -499,16 +529,12 @@ internal sealed class PresentationOverlay : UserControl
             var card = BuildGroupSummaryCard(g, GroupAccents[i % GroupAccents.Length]);
             Grid.SetRow(card, visibleGroups.Length <= 1 ? i : i / 2);
             Grid.SetColumn(card, visibleGroups.Length <= 1 ? 0 : i % 2);
-            if (visibleGroups.Length == 3 && i == 2) Grid.SetColumnSpan(card, 2);
+            if (visibleGroups.Length > 1 && visibleGroups.Length % 2 != 0 && i == visibleGroups.Length - 1)
+                Grid.SetColumnSpan(card, 2);
             groupGrid.Children.Add(card);
         }
 
         var stack = Stack(16, Stack(6, eyebrow, title), pills, quoteCard, groupGrid);
-        if (allGroups.Length > 4)
-        {
-            stack.Children.Add(Single($"共 {allGroups.Length} 个方案分组（概览展示前 4 个，可通过底部页码浏览全部非空分组）", 12, Muted));
-        }
-
         if (design.TotalComponents() == 0)
         {
             var gentle = Card(Row(10,
@@ -545,9 +571,9 @@ internal sealed class PresentationOverlay : UserControl
     {
         var board = group.Board;
         int zones = board.Nodes.Select(n => n.Location).Where(l => l != Studio.Unassigned).Distinct().Count();
+        var groupName = Txt(group.Name, 15, accent, true);
         var header = Columns(8,
-            (-1, Row(8, Chip(group.Name, accent), Single(board.Nodes.Length == 0 ? "尚未配置" : $"{board.Nodes.Length} 个组件", 17, White, true))),
-            (0, Single($"{board.Edges.Length} 条连线 · {zones} 个位置", 12, Muted)));
+            (-1, groupName), (0, Chip(board.Nodes.Length == 0 ? "尚未配置" : $"{board.Nodes.Length} 个组件", accent)));
 
         var body = Stack(11, header, Line());
         if (board.Nodes.Length == 0)
@@ -556,25 +582,30 @@ internal sealed class PresentationOverlay : UserControl
         }
         else
         {
-            var chips = Row(7);
-            foreach (var node in board.Nodes.Take(4))
+            var chips = new Grid { ColumnSpacing = 7, RowSpacing = 6 };
+            chips.ColumnDefinitions.Add(new());
+            chips.ColumnDefinitions.Add(new());
+            for (int i = 0; i < Math.Min(4, board.Nodes.Length); i++)
             {
-                var info = Studio.Info(node.Id);
-                chips.Children.Add(new Border
+                if (i % 2 == 0) chips.RowDefinitions.Add(new() { Height = GridLength.Auto });
+                var info = Studio.Info(board.Nodes[i].Id);
+                var chip = new Border
                 {
                     Background = Brush(0xEEFFFFFF),
                     BorderBrush = Brush(0x26163868),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(8, 4, 8, 4),
-                    Child = Row(5, Mark(info, 16), Single(info.Name, 12, White, true))
-                });
+                    Child = Columns(5, (16, Mark(info, 16)), (-1, Single(info.Name, 12, White, true)))
+                };
+                Grid.SetColumn(chip, i % 2);
+                Grid.SetRow(chip, i / 2);
+                ToolTipService.SetToolTip(chip, info.Name);
+                chips.Children.Add(chip);
             }
-            if (board.Nodes.Length > 4)
-                chips.Children.Add(Chip($"+{board.Nodes.Length - 4}", Muted));
             body.Children.Add(chips);
 
-            var jump = ActionButton($"查看 {group.Name} 架构图", () =>
+            var jump = ActionButton("查看架构图", () =>
             {
                 int idx = _slides.FindIndex(s => s.Kind == SlideKind.Architecture && s.Group?.Id == group.Id);
                 if (idx >= 0) ShowSlide(idx);
@@ -587,8 +618,10 @@ internal sealed class PresentationOverlay : UserControl
                 if (jsp.Children[0] is FontIcon jicon) jicon.FontSize = 12.5;
                 if (jsp.Children[1] is TextBlock jtext) jtext.FontSize = 12.5;
             }
-            jump.HorizontalAlignment = HorizontalAlignment.Left;
-            body.Children.Add(jump);
+            AutomationProperties.SetName(jump, $"查看 {group.Name} 架构图");
+            var extra = board.Nodes.Length > 4 ? $" · 另有 {board.Nodes.Length - 4} 个组件" : "";
+            var stats = Txt($"{board.Edges.Length} 条连线 · {zones} 个位置{extra}", 12, Muted);
+            body.Children.Add(Columns(8, (-1, stats), (0, jump)));
         }
 
         var card = Card(body, 16, 18, 0xCCFFFFFF);
@@ -606,13 +639,14 @@ internal sealed class PresentationOverlay : UserControl
         canvas.Height = Math.Max(400, maxY + CardHeight + 44);
 
         var nodeMap = board.Nodes.ToDictionary(n => n.Id);
+        var directions = board.Edges.Select(e => (e.From, e.To)).ToHashSet();
         int edgeIndex = 0;
         foreach (var edge in board.Edges)
         {
             if (!nodeMap.TryGetValue(edge.From, out var fromNode) || !nodeMap.TryGetValue(edge.To, out var toNode))
                 continue;
 
-            bool paired = board.Edges.Any(other => other.From == edge.To && other.To == edge.From);
+            bool paired = directions.Contains((edge.To, edge.From));
             var (start, c1, c2, end, arrowStart, arrowWing) = ComputeBezier(fromNode, toNode, paired);
 
             var curve = new PathFigure { StartPoint = start };
@@ -853,8 +887,7 @@ internal sealed class PresentationOverlay : UserControl
         var zoneIndex = zones.Select((g, i) => (g.Key, i)).ToDictionary(x => x.Key, x => x.i);
 
         int assignedZones = locations.Values.Where(x => x != Studio.Unassigned).Distinct().Count();
-        int acrossCount = board.Edges.Count(e => locations[e.From] != locations[e.To]
-            && locations[e.From] != Studio.Unassigned && locations[e.To] != Studio.Unassigned);
+        var counts = DeploymentRoutes.Count(board.Edges, locations);
 
         var zoneStack = Stack(10);
         var centers = new double[zones.Length];
@@ -933,16 +966,16 @@ internal sealed class PresentationOverlay : UserControl
         {
             var route = routes[i];
             var (from, to) = route.Key;
-            bool pending = zones[from].Key == Studio.Unassigned || zones[to].Key == Studio.Unassigned;
+            bool pending = DeploymentRoutes.Classify(zones[from].Key, zones[to].Key) == RouteState.Pending;
             double lane = railWidth - 22 - (i % 9) * 8;
             string details = string.Join("\n", route.Select(Studio.EdgeText));
             DrawTopologyArrow(rail, lane, railWidth, centers[from] - 5, centers[to] + 5, pending, details);
         }
 
         var leftHeader = Columns(8,
-            (-1, Row(8, Icon("Host", 22), Chip(group.Name, accent), Single("部署分区与跨区流向", 16, White, true))),
+            (-1, Columns(8, (22, Icon("Host", 22)), (-1, Single(group.Name, 15, accent, true)))),
             (0, Chip($"{assignedZones} 个位置", Aqua)),
-            (0, Chip($"{acrossCount} 条跨区连线", Lilac)));
+            (0, Chip($"{counts.CrossZone} 条跨区连线", Lilac)));
 
         var diagramGrid = Columns(0, (railWidth, rail), (-1, zoneStack));
         var leftCard = Card(Layout(leftHeader, Scroll(diagramGrid), gap: 12), 16, 20, 0xCCFFFFFF);
@@ -958,22 +991,21 @@ internal sealed class PresentationOverlay : UserControl
             {
                 string fromLoc = locations[edge.From];
                 string toLoc = locations[edge.To];
-                bool cross = fromLoc != toLoc;
+                var state = DeploymentRoutes.Classify(fromLoc, toLoc);
+                var stateColor = state == RouteState.Pending ? Amber : state == RouteState.CrossZone ? Lilac : Muted;
                 var row = Card(Stack(5,
-                    Single(Studio.EdgeText(edge), 13, White, true),
-                    Row(6,
-                        Chip(fromLoc, fromLoc == Studio.Unassigned ? Amber : Aqua),
-                        Symbol("\uE72A", 11, Muted),
-                        Chip(toLoc, toLoc == Studio.Unassigned ? Amber : Aqua),
-                        cross ? Chip("跨区", Lilac) : Chip("同区", Muted))),
+                    Txt(Studio.EdgeText(edge), 13, White, true),
+                    Columns(6,
+                        (-1, Txt($"{fromLoc} → {toLoc}", 12, Muted)),
+                        (0, Chip(state.Caption(), stateColor)))),
                     10, 12, 0xE6FFFFFF);
                 edgesPanel.Children.Add(row);
             }
         }
 
-        var rightHeader = Columns(8,
-            (-1, Single($"连接与跨区汇总 · {board.Edges.Length}", 15.5, White, true)),
-            (0, Chip($"{zones.Length} 分区", Muted)));
+        var rightHeader = Stack(4,
+            Single($"连接明细 · {counts.Total}", 15.5, White, true),
+            Txt(counts.Summary, 12, Muted));
         var rightCard = Card(Layout(rightHeader, Scroll(edgesPanel), gap: 12), 16, 20, 0xC6FFFFFF);
 
         return Columns(14, (-1, leftCard), (344, rightCard));
@@ -1106,10 +1138,11 @@ internal sealed class PresentationOverlay : UserControl
         {
             foreach (var edge in onlyEdges)
             {
-                list.Children.Add(Card(Single(Studio.EdgeText(edge), 12.5, White, true), 9, 11, 0xE0FFFFFF));
+                list.Children.Add(Card(Txt(Studio.EdgeText(edge), 12.5, White, true), 9, 11, 0xE0FFFFFF));
             }
         }
 
-        return Card(Layout(Row(8, Chip(title, accent), Single($"{onlyIds.Length} 项", 13, Muted)), Scroll(list), gap: 10), 15, 18, 0xC8FFFFFF);
+        var header = Columns(8, (-1, Txt(title, 13, accent, true)), (0, Single($"{onlyIds.Length} 项", 13, Muted)));
+        return Card(Layout(header, Scroll(list), gap: 10), 15, 18, 0xC8FFFFFF);
     }
 }

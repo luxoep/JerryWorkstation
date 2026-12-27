@@ -1,10 +1,13 @@
 # Jerry Workstation documentation
 
-[English overview](../README.md) · [简体中文](../README.zh-CN.md) · [Professional 2.5.1 for Windows](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1)
+[English overview](../README.md) · [简体中文](../README.zh-CN.md) · [Professional 2.5.2 for Windows](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2)
 
 | I want to… | Start here |
 | --- | --- |
 | Install or update Jerry Workstation | [Signed MSIX installation and upgrades](guides/MSIX.md) |
+| Download the public certificate | [Release CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer) · [Repository CER](https://github.com/luxoep/JerryWorkstation/raw/refs/heads/main/packaging/JerryWorkstation-Professional.cer) |
+| Recover an interrupted edit | [Drafts and saved versions](guides/MSIX.md#recover-a-project) |
+| Choose which groups to show or export | [Design review](../README.md#try-a-design-review) |
 | Back up projects and settings | [Back up your data](guides/MSIX.md#back-up-your-data) |
 | Find the source behind a component | [Catalog and article references](guides/Knowledge.md) · [Jerry’s developer notes](https://luxoep.github.io/zh-Hans/docs/intro) |
 | Read a sample export | [Custom groups](examples/Professional-CustomGroups.md) · [Classic A/B](examples/Professional-AB.md) |
@@ -20,7 +23,7 @@ The application, article collection, sample reports and historical records use S
 
 本目录按职责分层管理项目文档、示例、视觉预览、性能样本与历史归档，避免与可分发的安装包混淆。
 
-> 从 [GitHub Releases](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) 获取签名 MSIX、公钥证书、安装脚本、源码与[校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/SHA256SUMS.txt)。
+> [签名 MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.msix) · [公钥证书 CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer) · [仓库证书](https://github.com/luxoep/JerryWorkstation/raw/refs/heads/main/packaging/JerryWorkstation-Professional.cer) · [校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/SHA256SUMS.txt) · [全部附件](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2) · [恢复项目](guides/MSIX.md#恢复项目)
 
 ## 目录总览
 

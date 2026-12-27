@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/JerryWorkstation.Storage/JerryWorkstation.Storage.csproj" />
+    <EmbeddedResource Include="Sql/*.sql" />
   </ItemGroup>
 </Project>

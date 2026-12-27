@@ -32,13 +32,24 @@ public sealed partial class MainWindow
 
     private async Task Notice(string title, string message) => await Dialog(title, message).ShowAsync();
 
-    private async Task RunCommand(Func<Task> execute)
+    internal async Task RunCommand(Func<Task> execute)
     {
-        if (_busy || !_ready) return;
+        if (_busy || !_ready || IsPresenting) return;
+        var previousFocus = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Root.XamlRoot) as Control;
         _busy = true;
+        Editor.IsHitTestVisible = false;
         try { await execute(); }
         catch (Exception ex) { await Notice("操作未完成", ex.Message); }
-        finally { _busy = false; }
+        finally
+        {
+            _busy = false;
+            Editor.IsHitTestVisible = true;
+            // Dialogs can return focus to an item replaced by a project change.
+            // Put keyboard focus back in the editor once hit testing is enabled.
+            if (!_closing && !IsPresenting &&
+                (previousFocus == null || previousFocus.XamlRoot != Root.XamlRoot || !previousFocus.Focus(FocusState.Programmatic)))
+                EditProject.Focus(FocusState.Programmatic);
+        }
     }
 
     private async Task<bool> SaveCurrent()
@@ -49,13 +60,26 @@ public sealed partial class MainWindow
             await Notice("缺少项目名称", "请在项目需求中填写名称。");
             return false;
         }
-        await _store.InitializeAsync();
-        await _store.SaveAsync(snapshot);
-        _stored = true;
-        if (snapshot != _plan) return false;
-        _dirty = false;
-        SetStatus($"已保存到本机   ·   {DateTime.Now:HH:mm:ss}");
-        return true;
+        await PauseDraftAsync();
+        try
+        {
+            await _store.InitializeAsync();
+            long revision;
+            try { revision = await _store.SaveAsync(snapshot); }
+            catch (ProjectConflictException)
+            {
+                return await SaveConflictCopyAsync(snapshot);
+            }
+            var unchanged = ReferenceEquals(snapshot, _plan);
+            if (_plan.Id != snapshot.Id) return false;
+            _plan = _plan with { Revision = revision };
+            _stored = true;
+            if (!unchanged) return false;
+            _dirty = false;
+            SetStatus($"已保存到本机   ·   {DateTime.Now:HH:mm:ss}");
+            return true;
+        }
+        finally { if (_dirty) MarkEdited(); }
     }
 
     private async Task<bool> CanLeave()
@@ -78,10 +102,22 @@ public sealed partial class MainWindow
     {
         if (_closing || (!_busy && !_dirty)) return;
         e.Cancel = true;
+        if (IsPresenting) { ClosePresentation(); return; }
         if (_busy) return;
         await RunCommand(async () =>
         {
             if (!await CanLeave()) return;
+            if (_dirty)
+            {
+                try { await DiscardCurrentDraftAsync(); }
+                catch (Exception)
+                {
+                    var warning = Dialog("无法清理草稿", "恢复存储不可用。退出会放弃未保存的更改，本机可能保留之前的草稿。");
+                    warning.PrimaryButtonText = "放弃更改并退出";
+                    warning.CloseButtonText = "返回编辑";
+                    if (await warning.ShowAsync() != ContentDialogResult.Primary) return;
+                }
+            }
             _closing = true;
             DispatcherQueue.TryEnqueue(Close);
         });
@@ -125,13 +161,12 @@ public sealed partial class MainWindow
         if (!await CanLeave()) return;
         var chosen = (ProjectSummary)item.Tag;
         var plan = await _store.LoadAsync(chosen.Id) ?? throw new InvalidDataException("项目已不存在。");
-        ShowPlan(Studio.Upgrade(plan), true);
+        await ReplacePlanAsync(Studio.Upgrade(plan), true);
     });
 
     private async void ExportClick(object sender, RoutedEventArgs e) => await RunCommand(async () =>
     {
-        var snapshot = _plan;
-        if (string.IsNullOrWhiteSpace(snapshot.Name))
+        if (string.IsNullOrWhiteSpace(_plan.Name))
         {
             await Notice("缺少项目名称", "导出前请填写项目名称。");
             return;
@@ -141,6 +176,8 @@ public sealed partial class MainWindow
             await Notice("购物车为空", "请先从首页或技术选型页加入组件。");
             return;
         }
+        var snapshot = await PickDeliveryAsync(false);
+        if (snapshot == null) return;
         var path = await MarkdownExporter.ExportAsync(snapshot, _settings.ExportFolder,
             _settings.IncludeEmail ? _settings.Email : null);
         var output = new StackPanel { Spacing = 10 };
@@ -240,6 +277,7 @@ public sealed partial class MainWindow
 
     internal void SyncShortcutsFromShell()
     {
+        if (IsPresenting || _busy || !_ready) return;
         try
         {
             ShortcutService.EnsureShortcuts(overwriteExisting: true);

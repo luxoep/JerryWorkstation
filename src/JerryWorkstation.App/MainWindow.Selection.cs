@@ -36,16 +36,16 @@ public sealed partial class MainWindow
             Intranet = intranet.IsChecked == true, WindowsServer = server.IsChecked == true,
             Offline = offline.IsChecked == true, Mobile = mobile.IsChecked == true, Realtime = live.IsChecked == true
         };
-        if (isNew) ShowPlan(updated, false);
+        if (isNew) await ReplacePlanAsync(updated, false);
         else
         {
             _plan = updated;
-            _dirty = true;
+            MarkEdited();
             SetStatus("项目需求已更新");
             _pages[_section].Display();
             return;
         }
-        _dirty = true;
+        MarkEdited();
         SetStatus("已创建项目");
         _pages[_section].Display();
     }

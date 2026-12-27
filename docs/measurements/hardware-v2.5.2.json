@@ -1,0 +1,17 @@
+{
+  "ProcessId": 25820,
+  "ProcessName": "JerryWorkstation",
+  "StartedUtc": "2026-12-27T14:23:02.6709649+00:00",
+  "SampleMs": 6008.3868,
+  "LogicalProcessors": 6,
+  "CpuMs": 2437.5,
+  "CpuCapacityPct": 6.76138,
+  "Gpu3DEnginesMeasured": 8,
+  "BusiestGpu3DEngine": {
+    "Name": "pid_25820_luid_0x00000000_0x000148C1_phys_0_eng_0_engtype_3D",
+    "SampleMs": 6045.4244,
+    "BusyMs": 169.4071,
+    "UtilizationPct": 2.80224
+  },
+  "GpuNote": null
+}

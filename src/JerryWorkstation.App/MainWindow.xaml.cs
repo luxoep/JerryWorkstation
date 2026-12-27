@@ -44,7 +44,7 @@ public sealed partial class MainWindow : Window
     private TrayIconService? _tray;
     private PresentationOverlay? _presentation;
     internal static string AppVersion { get; } = ResolveAppVersion();
-    internal bool IsPresenting => PresentationHost.Visibility == Visibility.Visible && PresentationHost.IsHitTestVisible;
+    internal bool IsPresenting => PresentationHost.Visibility == Visibility.Visible;
     private BrandState CurrentBrandState => IsPresenting ? BrandState.Presenting : (_dirty || !_stored ? BrandState.Dirty : BrandState.Ready);
     internal bool Glass => _settings.Glass && Visuals.System.AdvancedEffectsEnabled;
     internal bool AnimateHome => _active && Animate && _section == Section.Home && !IsPresenting;
@@ -87,6 +87,7 @@ public sealed partial class MainWindow : Window
         }
         Closed += (_, _) =>
         {
+            _draftTimer?.Stop();
             _tray?.Dispose();
             _tray = null;
         };
@@ -119,6 +120,8 @@ public sealed partial class MainWindow : Window
         Workspace.SizeChanged += (_, e) =>
             Workspace.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, e.NewSize.Width, e.NewSize.Height) };
         RightDockRail.SizeChanged += (_, _) => SyncDockBalance();
+        // Hit testing alone does not block a focused canvas from handling keyboard edits.
+        Editor.PreviewKeyDown += (_, e) => { if (_busy || IsPresenting) e.Handled = true; };
         Root.SizeChanged += LayoutChanged;
         Shortcut(VirtualKey.S, SaveClick);
         Shortcut(VirtualKey.N, NewClick);
@@ -144,23 +147,35 @@ public sealed partial class MainWindow : Window
 
     private void PresentClick(object sender, RoutedEventArgs e) => OpenPresentation();
 
-    internal void OpenPresentation()
+    internal async void OpenPresentation() => await RunCommand(async () =>
     {
-        if (!_ready || _busy || IsPresenting) return;
+        if (await PickDeliveryAsync(true) is { } snapshot) ShowPresentation(snapshot);
+    });
+
+    private void ShowPresentation(ProjectPlan snapshot)
+    {
         ++_presentGen;
         if (_pages.TryGetValue(_section, out var current)) current.Deactivate();
         _presentation ??= new PresentationOverlay(this);
         if (PresentationHost.Children.Count == 0) PresentationHost.Children.Add(_presentation);
+        Editor.Visibility = Visibility.Collapsed;
         PresentationHost.Visibility = Visibility.Visible;
         PresentationHost.IsHitTestVisible = true;
-        _presentation.Open();
+        try { _presentation.Open(snapshot); }
+        catch
+        {
+            _presentation.Close();
+            PresentationHost.Visibility = Visibility.Collapsed;
+            Editor.Visibility = Visibility.Visible;
+            throw;
+        }
         Visuals.ZoomReveal(PresentationHost, 0.96f, 0f, 0f, 310);
         SyncBrandVisuals();
     }
 
     internal void ClosePresentation()
     {
-        if (!IsPresenting) return;
+        if (!IsPresenting || !PresentationHost.IsHitTestVisible) return;
         int gen = ++_presentGen;
         PresentationHost.IsHitTestVisible = false;
         Visuals.ZoomHide(PresentationHost, 0.965f, 0f, 0f, 220, () =>
@@ -169,6 +184,8 @@ public sealed partial class MainWindow : Window
             _presentation?.Close();
             PresentationHost.Visibility = Visibility.Collapsed;
             PresentationHost.IsHitTestVisible = true;
+            Editor.Visibility = Visibility.Visible;
+            PresentButton.Focus(FocusState.Programmatic);
             SyncBrandVisuals();
             if (_section == Section.Home && _pages.TryGetValue(_section, out var current))
                 ((HomePage)current).SetMotion();
@@ -184,7 +201,7 @@ public sealed partial class MainWindow : Window
         _tray?.Update(_plan.Name, state, motion);
     }
 
-    private void RestoreFromTray() => DispatcherQueue.TryEnqueue(() =>
+    internal void RestoreFromTray() => DispatcherQueue.TryEnqueue(() =>
     {
         if (AppWindow.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
             presenter.Restore();
@@ -200,7 +217,7 @@ public sealed partial class MainWindow : Window
         accelerator.Invoked += (_, e) =>
         {
             e.Handled = true;
-            if (!_busy && _ready) handler(Root, new RoutedEventArgs());
+            if (!_busy && _ready && !IsPresenting) handler(Root, new RoutedEventArgs());
         };
         Root.KeyboardAccelerators.Add(accelerator);
     }
@@ -524,7 +541,7 @@ public sealed partial class MainWindow : Window
 
     internal void Go(Section section, bool instant = false)
     {
-        if (!_ready || (_busy && !instant && !_isBenchmark)) return;
+        if (!_ready || IsPresenting || (_busy && !instant && !_isBenchmark)) return;
         // A second press on the active tab must not cancel the pending exit callback.
         if (!instant && section == _section && _pages.TryGetValue(section, out var current))
         {
@@ -645,8 +662,16 @@ public sealed partial class MainWindow : Window
         DockRow.IsHitTestVisible = Toolbar.IsHitTestVisible = true;
         if (!_isBenchmark) ShortcutService.EnsureOnNormalStartup();
         ShowPlan(recent ?? _plan, recent != null);
+#if DEBUG
+        if (Environment.GetCommandLineArgs().Contains("--ui-regression"))
+        {
+            await RunWindowRegressionAsync(error);
+            return;
+        }
+#endif
         if (error is not null) await Notice("请检查本地存储", error);
         if (_isBenchmark) await RunBenchmarkAsync();
+        else await CheckRecoveryAsync();
     }
 
     private void EffectsChanged(Windows.UI.ViewManagement.UISettings sender, object args) =>
@@ -736,9 +761,10 @@ public sealed partial class MainWindow : Window
 
     internal void ChangeDesign(WorkspaceDesign design, string message, bool refresh = true)
     {
+        if (IsPresenting || _closing) return;
         _plan = _plan with { Design = design };
         if (_pages.TryGetValue(Section.Canvas, out var canvas)) ((DesignerPage)canvas).SyncHistory();
-        _dirty = true;
+        MarkEdited();
         SetStatus(message);
         if (refresh) _pages[_section].Display();
         else _pages[_section].RememberState();

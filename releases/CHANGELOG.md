@@ -1,8 +1,21 @@
 # Jerry Workstation changelog
 
+## v2.5.2 · Professional for Windows 11 x64
+
+[Signed MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.msix) · [Public certificate](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer) · [Installation guide](../docs/guides/MSIX.md) · [Release notes](RELEASE-v2.5.2.md)
+
+- The cart blocks duplicate destinations, confirms moves that remove connections and offers immediate undo. It disables add and duplicate at 12 groups.
+- A workspace reuses its editor. The app detects conflicting saves and preserves drafts and up to ten previous versions per project. [Recover a copy](../docs/guides/MSIX.md#recover-a-project)
+- Presentations and Markdown exports use the chosen groups. A read-only presentation keeps its own snapshot. Shared project notes remain visible across scopes.
+- Deployment totals distinguish pending connections, requirement labels avoid assuming the hosting environment and Markdown summaries preserve connection labels as text.
+
+### 中文摘要
+
+v2.5.2 增加跨组移动保护与撤销、分组上限提示、保存冲突检测和[项目恢复](../docs/guides/MSIX.md#恢复项目)。演示与导出可以限定方案范围。只读演示使用独立快照，部署统计区分待分配连线，需求条件与报告标注更准确。
+
 ## v2.5.1 · Professional for Windows 11 x64
 
-[Download signed MSIX](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) · [Installation guide](../docs/guides/MSIX.md) · [Release notes](RELEASE-v2.5.1.md)
+[Archived release notes](RELEASE-v2.5.1.md)
 
 - **Distribution.** The signed MSIX is now the only Windows installer. The source archive remains available for review and development.
 - **Upgrades.** The package identity and signing certificate carry over from 2.5.0. Both Start and the desktop display **Jerry Workstation**.

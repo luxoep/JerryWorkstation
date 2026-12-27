@@ -217,8 +217,8 @@ var labeledEdgePlan = plan with
     Design = pair with { A = Studio.LabelEdge(a, "react", "iis", "调用 \"A\" | ]") }
 };
 var labeledReport = MarkdownExporter.Render(labeledEdgePlan);
-Check(labeledReport.Contains("仅方案 A 的连线　React → IIS（调用 \"A\" | ]）"),
-    "Summary did not include labeled edge.");
+Check(labeledReport.Contains("仅方案 A 的连线　React → IIS（调用 \"A\" \\| \\]）"),
+    "Summary did not escape the connection label.");
 Check(labeledReport.Contains("n0 -->|\"调用 #34;A#34; #124; #93;\"| n1"),
     "Mermaid edge label was not rendered or escaped safely.");
 Console.WriteLine("PASS  Markdown, four diagrams, original links, escaping, contact only once at end");
@@ -258,16 +258,31 @@ g3Id = dDup.AllGroups()[2].Id;
 var dCopiedItem = dDup.CopyItemToGroup("sqlserver", g2Id);
 Check(dCopiedItem.FindGroup(g2Id)!.Board.Has("sqlserver") && dCopiedItem.TotalComponents() == 5,
     "CopyItemToGroup failed.");
-var dMoved = dCopiedItem.MoveItemToGroup("aspnet", g1Id, g2Id);
+// No transfer when the user declines disconnection. Count incoming and outgoing links.
+var incident = Studio.Connect(dCopiedItem.FindGroup(g1Id)!.Board, "aspnet", "react", "响应");
+var connected = dCopiedItem.SelectGroup(g1Id).WithActive(incident);
+Check(incident.IncidentEdgeCount("aspnet") == 2
+    && ReferenceEquals(connected, connected.MoveItemToGroup("aspnet", g1Id, g2Id)),
+    "Connected transfers must require confirmation.");
+var dMoved = connected.MoveItemToGroup("aspnet", g1Id, g2Id, allowDisconnect: true);
 Check(!dMoved.FindGroup(g1Id)!.Board.Has("aspnet")
     && dMoved.FindGroup(g1Id)!.Board.Edges.Length == 0
     && dMoved.FindGroup(g2Id)!.Board.Nodes.Single(n => n.Id == "aspnet").Location == "应用服务器",
     "MoveItemToGroup did not remove source edge or preserve Location.");
-// MoveItemToGroup into a group that already contains the node preserves target node's existing Location
-var dMovedExisting = dMoved.CopyItemToGroup("react", g2Id).MoveItemToGroup("react", g1Id, g2Id);
-Check(!dMovedExisting.FindGroup(g1Id)!.Board.Has("react")
-    && dMovedExisting.FindGroup(g2Id)!.Board.Has("react"),
-    "MoveItemToGroup when target already had node failed.");
+SameBoard(connected.FindGroup(g1Id)!.Board, incident);
+Check(connected.FindGroup(g2Id)!.Board.Nodes.Length == 1, "Move mutated its undo snapshot.");
+var withDuplicate = connected.CopyItemToGroup("aspnet", g2Id).SelectGroup(g2Id);
+var existing = withDuplicate.WithActive(Studio.Assign(withDuplicate.Active(), "aspnet", "备机"));
+var dMovedExisting = existing.MoveItemToGroup("aspnet", g1Id, g2Id, allowDisconnect: true);
+Check(ReferenceEquals(dMovedExisting, existing)
+    && ReferenceEquals(existing, existing.CopyItemToGroup("aspnet", g2Id))
+    && dMovedExisting.Active().Nodes.Single(n => n.Id == "aspnet").Location == "备机",
+    "Duplicate transfer changed the target or lost the source.");
+SameBoard(dMovedExisting.FindGroup(g1Id)!.Board, incident);
+var loose = dMoved.MoveItemToGroup("react", g1Id, g2Id);
+Check(!loose.FindGroup(g1Id)!.Board.Has("react") && loose.FindGroup(g2Id)!.Board.Has("react"),
+    "A disconnected component could not be moved.");
+Console.WriteLine("PASS  Protected cross-group transfer, incident links, duplicate, cancellation, deployment and undo snapshot");
 // CopyGroupAcross
 var dCopiedAcross = dMovedExisting.CopyGroupAcross(g3Id, g1Id);
 SameBoard(dCopiedAcross.FindGroup(g1Id)!.Board, dCopiedAcross.FindGroup(g3Id)!.Board);
@@ -289,9 +304,16 @@ Check(dRemovedActive.AllGroups().Length == 1 && dRemovedActive.ActiveGroup().Id 
 // Max 12 groups
 var maxed = d0;
 for (int i = 2; i <= 12; i++) maxed = maxed.AddGroup($"分组 {i}");
-Check(maxed.AllGroups().Length == 12, "Could not create 12 groups.");
+Check(maxed.AllGroups().Length == 12 && !maxed.CanAddGroup(), "Group limit was not reached.");
+var beforeLimitAttempts = maxed.Snapshot();
 Throws<InvalidOperationException>(() => maxed.AddGroup("第 13 个分组"));
 Throws<InvalidOperationException>(() => maxed.DuplicateGroup("g1", "第 13 个副本"));
+Check(maxed.AllGroups().Select(g => g.Id).SequenceEqual(beforeLimitAttempts.AllGroups().Select(g => g.Id))
+    && maxed.ActiveGroup().Id == beforeLimitAttempts.ActiveGroup().Id, "Limit failure changed the groups.");
+var available = maxed.RemoveGroup(maxed.ActiveGroup().Id);
+Check(available.CanAddGroup() && !available.DuplicateGroup("g1", "最后一个副本").CanAddGroup()
+    && !available.AddGroup("最后一个名额").CanAddGroup(), "Released slot not available for both paths.");
+Console.WriteLine("PASS  Group limit for add and duplicate, invalid names, re-enable after removal");
 // Invalid Groups rejected by Studio.Upgrade
 Throws<InvalidDataException>(() => Studio.Upgrade(Studio.New() with
 {
@@ -362,6 +384,8 @@ Check(selectedReport.Contains("## 方案对比（混合部署 / 移动端备用�
     "Selected comparison did not preserve the ordered pair and all three detailed boards.");
 Console.WriteLine("PASS  Ordered comparison, swap, explicit empty groups, rename, deletion, stale IDs and legacy A/B");
 
+DeliveryTests.Run();
+
 var folder = Path.Combine(Path.GetTempPath(), "JerryStudio-" + Guid.NewGuid().ToString("N"));
 try
 {
@@ -410,7 +434,7 @@ try
         && rcDesign.AllGroups().Select(g => g.Name).SequenceEqual(["Web 桌面方案", "移动端备用", "混合部署 | <C>"])
         && MarkdownExporter.Render(reloadedCustom) == customReport,
         "Custom PlanGroup array did not persist identically across SQLite reload.");
-    await store.SaveAsync(selectedPlan);
+    await store.SaveAsync(selectedPlan with { Revision = reloadedCustom.Revision });
     var restoredSelection = Studio.Upgrade((await reloadStore.LoadAsync(selectedPlan.Id))!);
     CheckPair(restoredSelection.Design!, g3Id, g2Id);
     Check(restoredSelection.Design!.ActiveGroup().Id == g1Id && MarkdownExporter.Render(restoredSelection) == selectedReport,

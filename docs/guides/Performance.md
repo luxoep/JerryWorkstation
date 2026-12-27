@@ -1,4 +1,24 @@
-# Performance · Professional 2.5.0
+# Performance · Professional 2.5.2
+
+On the Windows 11 x64 test PC, the Release build ran at 1464 × 931 DIPs and 100% scaling with acrylic and motion enabled. The [navigation probe](../../tools/Test-Rendering.ps1) changes tabs 30 times at 320 ms intervals using an isolated workspace. It checks that all 30 outgoing animations reach their completion callbacks. The probe records UI callback intervals, not display FPS.
+
+| Build and conditions | Completed exits | P95 interval | Longest interval |
+| --- | ---: | ---: | ---: |
+| 2.5.2 during window inspection, first run | 15/30 | 213.70 ms | 398.37 ms |
+| 2.5.2 during window inspection, second run | 17/30 | 210.08 ms | 387.12 ms |
+| 2.5.1 comparison during inspection | 18/30 | 192.70 ms | 367.39 ms |
+| 2.5.2 after closing the inspection session | 30/30 | 18.23 ms | 74.87 ms |
+| 2.5.2 repeat after closing the session | 30/30 | 18.67 ms | 73.45 ms |
+
+The final [rendering sample](../measurements/rendering-v2.5.2.json) recorded 713 callbacks with a 13.34 ms median and four intervals over 33.34 ms. The [hardware sample](../measurements/hardware-v2.5.2.json) recorded 6.76% normalized process CPU and 2.80% average utilization for the busiest process 3D engine over about six seconds. The observations do not isolate a single cause of the slowdown. Test with and without active window inspection when investigating stalls.
+
+Run [Test-Window.ps1](../../tools/Test-Window.ps1) separately on an unlocked Windows desktop for the Debug window checks. The script uses a new workspace under `artifacts/ui` and tests single-instance behavior, draft timing, five pages, a 12-group presentation and the reduced-effects fallback. The signed release excludes the Debug fixture.
+
+## 第九阶段 · v2.5.2
+
+本机 100% 缩放、毛玻璃和动画均开启，保持每次切换间隔 320 ms 的验收条件。窗口检查会话仍在运行时，新旧两版均有退场动画未完成。结束检查会话后，新版连续两次完成 30 次切页及 30 次退场，P95 分别为 18.23 和 18.67 ms。最后一轮 CPU 占用 6.76%，最忙的进程 GPU 3D 引擎平均占用 2.80%。以上数据仅反映本次切页场景，不能推算实际屏幕帧率或大型画布拖动性能。
+
+## Professional 2.5.0
 
 The Windows 11 x64 release was measured at 1464 × 931 DIPs and 100% scaling. The probe ran the same navigation code as a tab press, with the local acrylic brush, moving selection indicator, page transitions and global cart enabled. It recorded **30 animated changes and 30 completed exits**. The hardware probe waited for a ready signal from the running app.
 

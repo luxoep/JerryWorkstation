@@ -6,6 +6,7 @@ public sealed record DesignBoard(DesignNode[] Nodes, DesignEdge[] Edges)
 {
     public static DesignBoard Empty => new([], []);
     public bool Has(string id) => Nodes.Any(n => n.Id == id);
+    public int IncidentEdgeCount(string id) => Edges.Count(e => e.From == id || e.To == id);
     public DesignBoard Snapshot() => new([.. Nodes], [.. Edges]);
 }
 
@@ -23,6 +24,9 @@ public sealed record WorkspaceDesign(
     string? ComparisonLeftId = null,
     string? ComparisonRightId = null)
 {
+    public const int MaxGroups = 12;
+    public bool CanAddGroup() => AllGroups().Length < MaxGroups;
+
     public PlanGroup[] AllGroups() =>
         Groups is { Length: > 0 }
             ? Groups
@@ -127,19 +131,21 @@ public sealed record WorkspaceDesign(
         return match is not null ? FromGroups(groups, match.Id) : this;
     }
 
-    public WorkspaceDesign AddGroup(string name)
+    public WorkspaceDesign AddGroup(string name) => AppendGroup(name, DesignBoard.Empty);
+
+    private WorkspaceDesign AppendGroup(string name, DesignBoard board)
     {
         var trimmed = ValidateGroupName(name);
         var groups = AllGroups();
-        if (groups.Length >= 12)
-            throw new InvalidOperationException("最多支持 12 个自定义方案分组。");
+        if (groups.Length >= MaxGroups)
+            throw new InvalidOperationException($"最多支持 {MaxGroups} 个方案分组。请先删除不再使用的分组。");
         string id;
         do
         {
             id = "g-" + Guid.NewGuid().ToString("N")[..8];
         }
         while (groups.Any(g => g.Id == id));
-        PlanGroup[] next = [.. groups, new PlanGroup(id, trimmed, DesignBoard.Empty)];
+        PlanGroup[] next = [.. groups, new PlanGroup(id, trimmed, board)];
         return FromGroups(next, id);
     }
 
@@ -154,19 +160,8 @@ public sealed record WorkspaceDesign(
 
     public WorkspaceDesign DuplicateGroup(string sourceId, string newName)
     {
-        var trimmed = ValidateGroupName(newName);
-        var groups = AllGroups();
-        if (groups.Length >= 12)
-            throw new InvalidOperationException("最多支持 12 个自定义方案分组。");
         var source = FindGroup(sourceId) ?? throw new ArgumentException("找不到源方案分组。", nameof(sourceId));
-        string newId;
-        do
-        {
-            newId = "g-" + Guid.NewGuid().ToString("N")[..8];
-        }
-        while (groups.Any(g => g.Id == newId));
-        PlanGroup[] next = [.. groups, new PlanGroup(newId, trimmed, source.Board.Snapshot())];
-        return FromGroups(next, newId);
+        return AppendGroup(newName, source.Board.Snapshot());
     }
 
     public WorkspaceDesign RemoveGroup(string id)
@@ -196,29 +191,29 @@ public sealed record WorkspaceDesign(
     {
         var groups = AllGroups();
         var target = FindGroup(targetGroupId) ?? throw new ArgumentException("找不到目标方案分组。", nameof(targetGroupId));
+        if (target.Board.Has(techId)) return this;
         var nextBoard = Studio.Add(target.Board, techId);
         var next = groups.Select(g => g.Id == target.Id ? g with { Board = nextBoard } : g).ToArray();
         return FromGroups(next, ActiveGroup().Id);
     }
 
-    public WorkspaceDesign MoveItemToGroup(string techId, string fromGroupId, string targetGroupId)
+    public WorkspaceDesign MoveItemToGroup(string techId, string fromGroupId, string targetGroupId,
+        bool allowDisconnect = false)
     {
         if (fromGroupId == targetGroupId) return this;
         var groups = AllGroups();
         var from = FindGroup(fromGroupId) ?? throw new ArgumentException("找不到源方案分组。", nameof(fromGroupId));
         var target = FindGroup(targetGroupId) ?? throw new ArgumentException("找不到目标方案分组。", nameof(targetGroupId));
-        if (from.Id == target.Id) return this;
+        if (from.Id == target.Id || target.Board.Has(techId)) return this;
         var sourceNode = from.Board.Nodes.FirstOrDefault(n => n.Id == techId);
         if (sourceNode is null) return this;
+        // A target duplicate or a cancelled prompt must leave both boards intact.
+        if (!allowDisconnect && from.Board.IncidentEdgeCount(techId) > 0) return this;
 
         var nextFrom = Studio.Remove(from.Board, techId);
-        var nextTarget = target.Board;
-        if (!nextTarget.Has(techId))
-        {
-            nextTarget = Studio.Add(nextTarget, techId);
-            if (sourceNode.Location != Studio.Unassigned)
-                nextTarget = Studio.Assign(nextTarget, techId, sourceNode.Location);
-        }
+        var nextTarget = Studio.Add(target.Board, techId);
+        if (sourceNode.Location != Studio.Unassigned)
+            nextTarget = Studio.Assign(nextTarget, techId, sourceNode.Location);
 
         var next = groups.Select(g =>
         {

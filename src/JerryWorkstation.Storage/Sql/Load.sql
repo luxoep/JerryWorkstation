@@ -1,1 +1,1 @@
-SELECT document FROM projects WHERE id = $id;
+SELECT document, revision FROM projects WHERE id = $id;

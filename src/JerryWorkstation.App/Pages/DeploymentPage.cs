@@ -86,7 +86,7 @@ internal sealed class DeploymentPage : StudioPage
 
         _diagramGrid = Columns(0, (0, _rail), (-1, _zonesStack));
         _pendingNotice = Txt("虚线表示至少一端尚未分配位置。", 11.5, Amber);
-        _edgesTitle = Single("", 13, White, true);
+        _edgesTitle = Txt("", 12.5, White, true);
         _edgesEmpty = Txt("暂无连线。可在架构画布中连接组件。", 12, Muted);
         _mapSection = Stack(10, _diagramGrid, _pendingNotice, Line(), _edgesTitle, _edgesEmpty, _edgesList);
         _map = Scroll(_mapSection);
@@ -175,10 +175,7 @@ internal sealed class DeploymentPage : StudioPage
 
         var locations = board.Nodes.ToDictionary(n => n.Id, n => n.Location);
         int count = locations.Values.Where(x => x != Studio.Unassigned).Distinct().Count();
-        int across = board.Edges.Count(e => locations[e.From] != locations[e.To] &&
-            locations[e.From] != Studio.Unassigned && locations[e.To] != Studio.Unassigned);
         _zoneCountLabel.Text = $"{count} 个位置";
-        _acrossCountLabel.Text = $"{across} 条跨区连线";
 
         uint pendingColor = remaining.Length == 0 ? ColorOf("Host") : Amber;
         _pendingLabel.Text = remaining.Length == 0 ? "全部已分配" : $"{remaining.Length} 项待分配";
@@ -314,19 +311,22 @@ internal sealed class DeploymentPage : StudioPage
         _diagramGrid.ColumnDefinitions[0].Width = new GridLength(width);
         _rail.Children.Clear();
         _rail.Height = Math.Max(0, height - _zonesStack.Spacing);
+        bool hasDashedRoute = false;
         for (int i = 0; i < routes.Length; i++)
         {
             var route = routes[i];
             var (from, to) = route.Key;
-            bool pending = zones[from].Key == Studio.Unassigned || zones[to].Key == Studio.Unassigned;
+            bool pending = DeploymentRoutes.Classify(zones[from].Key, zones[to].Key) == RouteState.Pending;
+            hasDashedRoute |= pending;
             double lane = width - 22 - (i % 9) * 8;
             string details = string.Join("\n", route.Select(Studio.EdgeText));
             DrawArrow(_rail, lane, width, centers[from] - 5, centers[to] + 5, pending, details);
         }
 
-        _pendingNotice.Visibility = routes.Any(r => r.Any(e => locations[e.From] == Studio.Unassigned || locations[e.To] == Studio.Unassigned))
-            ? Visibility.Visible : Visibility.Collapsed;
-        _edgesTitle.Text = $"连接明细 · {board.Edges.Length}";
+        _pendingNotice.Visibility = hasDashedRoute ? Visibility.Visible : Visibility.Collapsed;
+        var counts = DeploymentRoutes.Count(board.Edges, locations);
+        _acrossCountLabel.Text = $"{counts.CrossZone} 条跨区连线";
+        _edgesTitle.Text = counts.Total == 0 ? "连接明细" : $"连接明细 · {counts.Total}　{counts.Summary}";
         _edgesEmpty.Visibility = board.Edges.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         _edgesList.Visibility = board.Edges.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
@@ -339,7 +339,7 @@ internal sealed class DeploymentPage : StudioPage
                 detail = new EdgeDetailRow(edge);
                 _edgeDetailPool[(edge.From, edge.To)] = detail;
             }
-            detail.Update(locations[edge.From], locations[edge.To]);
+            detail.Update(edge, locations[edge.From], locations[edge.To]);
             if (sameEdges && !ReferenceEquals(_edgesList.Children[i], detail.Root))
                 sameEdges = false;
         }
@@ -487,15 +487,19 @@ internal sealed class DeploymentPage : StudioPage
 
     private sealed class EdgeDetailRow
     {
-        public Grid Root { get; }
+        public StackPanel Root { get; }
         private readonly TextBlock _fromLocation;
         private readonly TextBlock _toLocation;
+        private readonly TextBlock _label = Txt("", 11.5, Muted);
+        private readonly TextBlock _state = Single("", 11.5, Muted, true);
 
         public EdgeDetailRow(DesignEdge edge)
         {
             (var fromPanel, _fromLocation) = Endpoint(edge.From);
             (var toPanel, _toLocation) = Endpoint(edge.To);
-            Root = Columns(10, (-1, fromPanel), (22, Ui.Symbol("\uE72A", 13, Aqua)), (-1, toPanel));
+            Root = Stack(4,
+                Columns(10, (-1, fromPanel), (22, Ui.Symbol("\uE72A", 13, Aqua)), (-1, toPanel)),
+                Columns(8, (0, _state), (-1, _label)));
         }
 
         private static (Grid Panel, TextBlock Location) Endpoint(string id)
@@ -506,12 +510,17 @@ internal sealed class DeploymentPage : StudioPage
             return (panel, location);
         }
 
-        public void Update(string fromLocation, string toLocation)
+        public void Update(DesignEdge edge, string fromLocation, string toLocation)
         {
             _fromLocation.Text = fromLocation;
             _fromLocation.Foreground = Brush(fromLocation == Studio.Unassigned ? Amber : Muted);
             _toLocation.Text = toLocation;
             _toLocation.Foreground = Brush(toLocation == Studio.Unassigned ? Amber : Muted);
+            var state = DeploymentRoutes.Classify(fromLocation, toLocation);
+            _state.Text = state.Caption();
+            _state.Foreground = Brush(state == RouteState.Pending ? Amber : state == RouteState.CrossZone ? Lilac : Muted);
+            _label.Text = edge.Label;
+            ToolTipService.SetToolTip(Root, $"{Studio.EdgeText(edge)}\n{fromLocation} → {toLocation} · {_state.Text}");
         }
     }
 
