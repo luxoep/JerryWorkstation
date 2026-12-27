@@ -2,7 +2,7 @@
 
 **Professional 2.5.1** · Windows 11 x64 · [Download files](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) · [中文安装说明](#中文安装说明)
 
-The signed MSIX is the only Windows installation. If you already use the 2.5.0 MSIX, save your work, close the app and back up `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState`. Install the update in place. The signing certificate and package identity are unchanged.
+Install or update Jerry Workstation with the signed MSIX. Version 2.5.1 keeps the package identity and signing certificate used in 2.5.0.
 
 ## Verify the downloads
 
@@ -27,10 +27,11 @@ Get-FileHash .\JerryWorkstation-2.5.1.0-x64.msix -Algorithm SHA256
 
 ## Install or upgrade with Windows
 
-1. **Moving projects from an older portable copy?** Back up your projects now. Leave **Launch when ready** unchecked during installation. [Move the files](#move-projects-from-a-legacy-installation) before opening the app for the first time.
-2. If this exact certificate is already trusted, go to step 3. Otherwise, double-click the verified `.cer` and select **Install Certificate**. Choose **Local Machine** and approve the administrator prompt. Select **Place all certificates in the following store**, browse to **Trusted People**, then finish the wizard. Never select **Trusted Root Certification Authorities**. See [Microsoft’s certificate import instructions](https://learn.microsoft.com/en-us/windows/win32/appxpkg/how-to-troubleshoot-app-package-signature-errors).
-3. In the Windows account you use every day, double-click the `.msix`. Choose **Install** or **Update**. If someone else approved the certificate import, make sure you are back in your own account.
-4. After any migration, open **Jerry Workstation** from Start. A normal first launch creates `Jerry Workstation.lnk` on the desktop when the location is available. Check Preferences (偏好设置) for **v2.5.1**. The following optional check should return version **2.5.1.0** and package family **JerryWorkstation_jvymgfzchnqr2**.
+**Upgrading?** First, save your projects, exit Jerry Workstation and [back up your data](#back-up-your-data). Leave the existing package installed.
+
+1. If Windows already trusts this certificate, skip to step 2. Otherwise, double-click the verified `.cer` and select **Install Certificate**. Choose **Local Machine** and approve the administrator prompt. Select **Place all certificates in the following store**, browse to **Trusted People**, then finish the wizard. Never select **Trusted Root Certification Authorities**. See [Microsoft’s certificate import instructions](https://learn.microsoft.com/en-us/windows/win32/appxpkg/how-to-troubleshoot-app-package-signature-errors).
+2. In the Windows account you use every day, double-click the `.msix`. Choose **Install** or **Update**. If someone else approved the certificate import, make sure you are back in your own account.
+3. Open **Jerry Workstation** from Start. A normal first launch creates `Jerry Workstation.lnk` on the desktop when the location is available. Check Preferences (偏好设置) for **v2.5.1**. The following optional check should return version **2.5.1.0** and package family **JerryWorkstation_jvymgfzchnqr2**.
 
 ```powershell
 Get-AppxPackage -Name JerryWorkstation | Select-Object Name, Version, PackageFamilyName
@@ -44,22 +45,15 @@ Windows installation works without a script. If your policy permits the [PowerSh
 - Run `.\Install-Msix.ps1` under the account that should receive the app. First-time trust requires an administrator session and a `YES` confirmation after verification. If a different administrator account is required, use the wizard above.
 - To uninstall, close the app and back up its data. Use **Settings → Apps → Installed apps** or run `.\Install-Msix.ps1 -Uninstall` with the installer files together. Add `-RemoveCert` only if no other installation or user needs this certificate. Removing machine trust requires administrator privileges.
 
-## Move projects from a legacy installation
+## Back up your data
 
-1. Save your work and close both copies. Back up the two folders below separately. If you set `JERRY_WORKSTATION_HOME`, use that location instead. Skip copying if both installations already point to the same data.
-2. Install the MSIX without launching it. First launch initializes a new database. If the destination folder is missing, create the empty `LocalState` folder in the package directory shown below. With both apps closed, copy the backed-up `projects.sqlite3` and any matching SQLite sidecar files to an **empty** destination. If a database already exists, keep both backups and stop. There is no automatic merge. Copy `settings.json` only if you want to transfer the export path and optional contact address.
-3. Open the packaged app and verify the saved projects, comparisons and export settings. Only then retire the old program and its shortcuts. Keep your backups. Markdown exports are review documents and cannot replace the editable database.
+Before an update or uninstall, save your projects and close Jerry Workstation. Copy the entire data folder to a safe place outside the package directory. The default folder is `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState`. If you set `JERRY_WORKSTATION_HOME`, back up the folder it points to instead.
 
-| Location | Default data folder |
-| --- | --- |
-| Legacy portable copy | `%LOCALAPPDATA%\JerryWorkstation` |
-| Signed MSIX | `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState` |
-
-The optional email address is stored in plain text. Check the contact section before sharing exported reports.
+Check the backup for the project database `projects.sqlite3` and, if present, the preferences file `settings.json`. Preferences can include a plain-text contact email. Keep backups private and review the contact section before sharing Markdown reports.
 
 ## Build a local release
 
-From the project root, use PowerShell 7.2 or later with the [Windows build prerequisites](../../README.md#build-from-source). The release script synchronizes versions, runs the tests and produces local MSIX and source packages under `releases/v2.5.1/`. It uses or creates a non-exportable code-signing key in the build user's personal certificate store. A rebuild on a different machine can have a different fingerprint. Check its own verification report.
+From the project root, use PowerShell 7.2 or later with the [Windows build prerequisites](../../README.md#build-from-source). The release script synchronizes versions, runs the tests and produces local MSIX and source packages under `releases/v2.5.1/`. It uses or creates a code-signing key in the build user’s personal certificate store. The key cannot be exported. A rebuild on a different machine can have a different fingerprint. Check its own verification report.
 
 ```powershell
 pwsh -NoProfile -File .\tools\Release.ps1 -Version 2.5.1
@@ -72,12 +66,13 @@ The verification script reads the package and certificate without installing the
 
 ## 中文安装说明
 
-从 [GitHub Releases](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) 下载签名 MSIX 与公钥证书，按 `SHA256SUMS.txt` 核对两个文件。升级前保存项目、退出程序并备份数据，已有 MSIX 可直接升级。
+从 [GitHub Releases](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) 下载签名 MSIX 与公钥证书，按 `SHA256SUMS.txt` 核对两个文件。v2.5.1 沿用 v2.5.0 的包身份和签名证书。
 
-1. **如需迁移旧普通版项目**，请先备份。安装时取消「准备就绪时启动」，在首次打开应用前[迁移项目](#迁移旧普通版项目)。
-2. 请通过独立渠道核实签名证书指纹。首次信任自签名证书会影响本机所有用户及同一证书签署的其他包。若本机已信任同一证书，可直接进行第 4 步。
-3. 双击已核验的 `.cer`，点击「安装证书」，选择「本地计算机」并通过管理员确认。在[证书导入向导](https://learn.microsoft.com/zh-cn/windows/win32/appxpkg/how-to-troubleshoot-app-package-signature-errors)中选择「将所有的证书都放入下列存储」，点击「浏览」，选择「受信任人」并完成导入。**切勿选择「受信任的根证书颁发机构」。**
-4. 回到日常使用的 Windows 账户，双击 `.msix` 安装或升级。完成必要的数据迁移后，从开始菜单打开 **Jerry Workstation**，在「偏好设置」核对版本号 v2.5.1。正常首次启动会在可用的桌面位置创建快捷方式。
+**升级前**请先保存项目，退出 Jerry Workstation 并[备份数据](#备份数据)，无需卸载已安装的应用。
+
+1. 请通过独立渠道核实签名证书指纹。首次信任自签名证书会影响本机所有用户及同一证书签署的其他包。若本机已信任同一证书，可直接进行第 3 步。
+2. 双击已核验的 `.cer`，点击「安装证书」，选择「本地计算机」并通过管理员确认。在[证书导入向导](https://learn.microsoft.com/zh-cn/windows/win32/appxpkg/how-to-troubleshoot-app-package-signature-errors)中选择「将所有的证书都放入下列存储」，点击「浏览」，选择「受信任人」并完成导入。**切勿选择「受信任的根证书颁发机构」。**
+3. 回到日常使用的 Windows 账户，双击 `.msix` 安装或升级。从开始菜单打开 **Jerry Workstation**，在「偏好设置」核对版本号 v2.5.1。正常首次启动会在可用的桌面位置创建快捷方式。
 
 ### 可选的 PowerShell 脚本
 
@@ -85,11 +80,11 @@ The verification script reads the package and certificate without installing the
 
 卸载前请退出程序并备份数据。可通过「设置 → 应用 → 安装的应用」卸载，或运行 `.\Install-Msix.ps1 -Uninstall`。只有本机其他用户和安装均无需此证书时，才可用管理员权限追加 `-RemoveCert`。
 
-### 迁移旧普通版项目
+### 备份数据
 
-关闭两个版本，分别备份旧版 `%LOCALAPPDATA%\JerryWorkstation` 和 MSIX 的 `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState`。如已设置 `JERRY_WORKSTATION_HOME`，以该路径为准。同一目录无需复制。
+升级或卸载前，保存项目并退出应用。将整个数据目录复制到应用目录之外的安全位置。默认路径为 `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState`。如果已设置 `JERRY_WORKSTATION_HOME`，请备份该变量指定的目录。
 
-首次启动会初始化数据库。安装后请先保持应用关闭，若尚无 `LocalState`，请按上方路径创建这个空目录。仅在目标目录为空时，将备份中的 `projects.sqlite3` 连同配套的 SQLite 日志文件一起复制过去。若目标已有数据库，请保留两份备份并停止复制，应用不会自动合并。按需迁移包含导出路径和明文联系人邮箱的 `settings.json`。从开始菜单打开应用，确认项目、对比方案与导出设置无误后再清理旧程序及其快捷方式。请保留原始备份。
+确认备份包含项目数据库 `projects.sqlite3` 和已生成的偏好设置文件 `settings.json`。联系人邮箱如已设置，会以明文保存在设置文件中。请妥善保管备份，分享 Markdown 报告前核对文末的联系信息。
 
 ### 本地发布目录
 

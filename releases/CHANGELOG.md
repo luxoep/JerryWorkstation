@@ -6,11 +6,11 @@
 
 - **Distribution.** The signed MSIX is now the only Windows installer. The source archive remains available for review and development.
 - **Upgrades.** The package identity and signing certificate carry over from 2.5.0. Both Start and the desktop display **Jerry Workstation**.
-- **Projects.** The [migration guide](../docs/guides/MSIX.md#move-projects-from-a-legacy-installation) explains how to protect separate project libraries when retiring a portable copy.
+- **Projects.** Save your work, close the app and [back up your data](../docs/guides/MSIX.md#back-up-your-data) before updating in place.
 
 ### 中文摘要
 
-v2.5.1 统一为签名 MSIX，沿用原有包身份和签名证书，开始菜单与桌面使用同一名称。旧普通版和 MSIX 数据分开存放，迁移前请分别备份。
+v2.5.1 仅提供签名 MSIX，沿用原有包身份和签名证书。开始菜单和桌面均显示 **Jerry Workstation**。从 v2.5.0 升级时，请保存项目、退出应用并[备份数据](../docs/guides/MSIX.md#备份数据)，然后双击 MSIX，选择「更新」。
 
 ## v2.5.0 · Professional for Windows 11 x64
 
@@ -61,7 +61,7 @@ v2.5.0 保护购物车和部署位置的改动，统一对比页、Markdown 摘�
 - 无预设购物车模式（A/B 独立双方案）、自由拖拽与有向连线架构画布、并排方案对比、部署拓扑图与四图 Mermaid Markdown 导出（支持文末「联系作者」署名）。
 - 24 项技术与 `https://luxoep.github.io/zh-Hans/docs/` 在线正文核验对接。
 - 全局画刷/亚克力材质与六页控件池化复用优化（30 次跨页切换 P95 回调间隔 13.63 ms、CPU 4.73%）。
-- 首次交付自签名 x64 MSIX 安装包与便携/源码归档包。
+- 首次交付自签名 x64 MSIX 安装包和源码归档。
 
 ## v1.0.0（2026-12-26）
 

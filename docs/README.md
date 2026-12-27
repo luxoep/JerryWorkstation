@@ -4,7 +4,8 @@
 
 | I want to… | Start here |
 | --- | --- |
-| Install, upgrade or move my projects | [Signed MSIX setup and migration](guides/MSIX.md) |
+| Install or update Jerry Workstation | [Signed MSIX installation and upgrades](guides/MSIX.md) |
+| Back up projects and settings | [Back up your data](guides/MSIX.md#back-up-your-data) |
 | Find the source behind a component | [Catalog and article references](guides/Knowledge.md) · [Jerry’s developer notes](https://luxoep.github.io/zh-Hans/docs/intro) |
 | Read a sample export | [Custom groups](examples/Professional-CustomGroups.md) · [Classic A/B](examples/Professional-AB.md) |
 | Preview the app | [Home](assets/workstation.jpg) · [Canvas](assets/canvas.jpg) · [Presentation](assets/presentation.jpg) · [Icons](assets/icons.png) |

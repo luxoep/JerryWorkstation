@@ -8,11 +8,12 @@ Jerry Workstation 是一款基于 C#、.NET 8、WinUI 3 与 SQLite 的 Windows �
 
 ## 获取 Professional v2.5.1
 
-**Windows 11 x64 · 简体中文界面**。唯一安装包为[签名 MSIX 2.5.1.0](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.msix)，开始菜单和桌面统一显示为 **Jerry Workstation**。
+**Windows 11 x64 · 简体中文界面 · MSIX 2.5.1.0**。开始菜单和桌面均显示 **Jerry Workstation**。
 
-1. 保存项目、退出应用并备份数据。下载上方 MSIX 和[公钥证书](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.cer)，按[校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/SHA256SUMS.txt) 核对文件，并通过独立渠道确认指纹。
-2. 首次信任时，按[安装指引](docs/guides/MSIX.md#中文安装说明)将已核验的证书导入「本地计算机 → 受信任人」。此操作需管理员批准，会影响本机所有用户。
-3. 使用日常 Windows 账户双击 MSIX 安装或升级。**如需迁移旧普通版项目**，请取消安装后自动启动，在[完成迁移](docs/guides/MSIX.md#迁移旧普通版项目)后首次打开应用。
+下载[签名 MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.msix)，按[校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/SHA256SUMS.txt)核对文件的 SHA-256。
+
+- **首次安装**　下载[公钥证书](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.cer)，核对 SHA-256，并通过独立渠道确认指纹。如果本机尚未信任该证书，请按[安装指南](docs/guides/MSIX.md#中文安装说明)将其导入「本地计算机 → 受信任人」。此操作需要管理员确认，会影响本机所有用户。使用日常 Windows 账户双击 MSIX，选择「安装」。
+- **从 v2.5.0 升级**　保存项目、退出应用并[备份数据](docs/guides/MSIX.md#备份数据)，双击 MSIX，选择「更新」。无需卸载现有版本。若本机仍信任同一证书，无需重复导入。
 
 [下载源码](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1-source.zip) · [查看签名校验报告](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.verification.json)
 
@@ -42,7 +43,7 @@ v2.5.0 将所选两组及其左右顺序用于对比页、演示与 Markdown 摘
 - 右上角齿轮打开「偏好设置」，可查看当前版本号（`v2.5.1`）、同步桌面快捷方式、配置导出目录、本机联系人邮箱（存储在本机偏好设置中）、是否在文末 `## 联系作者` 署名，以及亚克力毛玻璃与过渡动画开关（同时遵循 Windows 辅助功能设置）。
 - **动态图标与系统托盘**　桌面快捷方式、开始菜单、Windows 任务栏、右下角系统托盘状态栏、窗口标题栏、应用底部状态栏、首页树根与演示模式共用同源 `J>` 品牌标志。系统托盘通知全部通过后台串行队列执行。
 
-默认数据目录为 `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState`。升级或卸载前请退出应用并备份整个目录。旧普通版用户请参阅[数据迁移说明](docs/guides/MSIX.md#中文安装说明)，避免覆盖已有项目。导出默认写入 Windows 文档下的 `Jerry Workstation`。分享文件前检查文末是否附带邮箱。
+默认数据目录为 `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState`。升级或卸载前请退出应用并备份整个目录。导出默认写入 Windows 文档下的 `Jerry Workstation`。分享文件前检查文末是否附带邮箱。
 
 ## 项目结构
 

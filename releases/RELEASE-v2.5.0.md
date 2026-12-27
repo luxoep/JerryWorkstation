@@ -10,6 +10,6 @@ Jerry Workstation helps you shortlist technologies, draw connections and turn an
 
 ## Installation
 
-This release is archived. Use [Professional 2.5.1 for Windows 11 x64](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) for the current signed MSIX and [installation instructions](https://github.com/luxoep/JerryWorkstation/blob/v2.5.1/docs/guides/MSIX.md). Back up your data before upgrading. If you used a portable copy, follow the [migration guide](https://github.com/luxoep/JerryWorkstation/blob/v2.5.1/docs/guides/MSIX.md#move-projects-from-a-legacy-installation).
+This release is archived. To upgrade in place, save your work, close the app and [back up your data](https://github.com/luxoep/JerryWorkstation/blob/main/docs/guides/MSIX.md#back-up-your-data). Then open the [signed MSIX for Windows 11 x64](https://github.com/luxoep/JerryWorkstation/releases/latest) and choose **Update**. See the [installation guide](https://github.com/luxoep/JerryWorkstation/blob/main/docs/guides/MSIX.md) for certificate verification.
 
-此版本已归档。请使用 [v2.5.1 签名 MSIX](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1)，升级前请阅读[备份与迁移说明](https://github.com/luxoep/JerryWorkstation/blob/v2.5.1/docs/guides/MSIX.md#中文安装说明)。
+此版本已归档。请先保存项目、退出应用并[备份数据](https://github.com/luxoep/JerryWorkstation/blob/main/docs/guides/MSIX.md#备份数据)，再按[安装指南](https://github.com/luxoep/JerryWorkstation/blob/main/docs/guides/MSIX.md#中文安装说明)核验[最新版签名 MSIX](https://github.com/luxoep/JerryWorkstation/releases/latest)。双击安装包并选择「更新」，即可就地升级。

@@ -12,9 +12,10 @@ Turn a requirements discussion into an architecture you can present and a Markdo
 
 The interface, knowledge articles and report headings are in **Simplified Chinese**. The MSIX includes the .NET and Windows App SDK runtimes.
 
-1. Save your work, exit the app and back up your data. Download the [MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.msix) and [public certificate](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.cer). Check both against [SHA256SUMS.txt](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/SHA256SUMS.txt) and verify the certificate fingerprint independently.
-2. If the certificate is new to this PC, follow the [Windows import guide](docs/guides/MSIX.md). Install the verified certificate in **Local Machine → Trusted People** only. First-time trust requires administrator approval and affects everyone on the PC.
-3. In your everyday Windows account, double-click the MSIX to install or update. **Moving from a portable copy?** Turn off automatic launch and [copy your projects before first launch](docs/guides/MSIX.md#move-projects-from-a-legacy-installation).
+Download the [signed MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.msix) and check its SHA-256 against [SHA256SUMS.txt](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/SHA256SUMS.txt).
+
+- **First install.** Download the [public certificate](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.cer), check its SHA-256 and confirm its fingerprint independently. If this PC does not already trust the certificate, follow the [installation guide](docs/guides/MSIX.md) to import it into **Local Machine → Trusted People**. This requires administrator approval and affects all users on the PC. In your usual Windows account, double-click the MSIX and choose **Install**.
+- **Upgrade from 2.5.0.** Save your work, close Jerry Workstation and [back up your data](docs/guides/MSIX.md#back-up-your-data). Double-click the MSIX and choose **Update** to upgrade in place. If Windows still trusts the same certificate, you can skip the import.
 
 ## Try a design review
 
@@ -46,7 +47,7 @@ The interface, knowledge articles and report headings are in **Simplified Chines
 
 Design, comparison, presentation and export work offline. Opening an article or requesting a source check uses the network. The app stores projects in `projects.sqlite3` and preferences in `settings.json`. The optional contact address lives in local preferences. Check the **联系作者** section before sharing an exported report.
 
-Close the app and back up `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState` before upgrading or uninstalling. If you used an older portable copy, follow the [migration steps](docs/guides/MSIX.md#move-projects-from-a-legacy-installation) before removing it. Reports default to `Jerry Workstation` inside your Windows Documents folder.
+Close the app and back up `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState` before upgrading or uninstalling. Reports default to `Jerry Workstation` inside your Windows Documents folder.
 
 ## Build from source
 
