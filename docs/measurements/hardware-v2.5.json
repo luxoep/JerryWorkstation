@@ -1,0 +1,17 @@
+{
+  "ProcessId": 15440,
+  "ProcessName": "JerryWorkstation",
+  "StartedUtc": "2026-12-26T18:38:33.3302750+00:00",
+  "SampleMs": 6015.6685,
+  "LogicalProcessors": 6,
+  "CpuMs": 2390.625,
+  "CpuCapacityPct": 6.62333,
+  "Gpu3DEnginesMeasured": 8,
+  "BusiestGpu3DEngine": {
+    "Name": "pid_15440_luid_0x00000000_0x000148DD_phys_0_eng_0_engtype_3D",
+    "SampleMs": 6051.9896,
+    "BusyMs": 169.1996,
+    "UtilizationPct": 2.79577
+  },
+  "GpuNote": null
+}

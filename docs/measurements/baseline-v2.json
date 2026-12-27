@@ -1,0 +1,14 @@
+{
+  "ClientWidthDip": 1464,
+  "ClientHeightDip": 931,
+  "Scale": 1,
+  "Glass": true,
+  "Motion": true,
+  "SampleMs": 10366,
+  "SelectionChanges": 30,
+  "RenderingCallbacks": 500,
+  "MedianCallbackIntervalMs": 13.33,
+  "P95CallbackIntervalMs": 57.43,
+  "MaxCallbackIntervalMs": 205.04,
+  "IntervalsAbove33ms": 83
+}

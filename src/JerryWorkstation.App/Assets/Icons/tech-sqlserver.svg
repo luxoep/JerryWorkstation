@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="tone" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0" stop-color="#ffa582"/>
+      <stop offset="0.5" stop-color="#ed4c3e"/>
+      <stop offset="1" stop-color="#b81734"/>
+    </linearGradient>
+    <linearGradient id="sides" x1="0%" y1="0%" x2="100%" y2="26%">
+      <stop offset="0" stop-color="#ff8f58"/>
+      <stop offset="0.5" stop-color="#e33c36"/>
+      <stop offset="1" stop-color="#ad1532"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sides)" d="M5 10h38v27.3c0 4.6-8.5 8-19 8S5 41.9 5 37.3Z"/>
+  <path d="M5 10h38L11 43.2Q5 41 5 37Z" fill="#ffefde" fill-opacity=".18"/>
+  <path d="M5 17c0 4.5 8.5 8 19 8s19-3.5 19-8v3c0 4.5-8.5 8-19 8S5 24.5 5 20Zm0 10c0 4.5 8.5 8 19 8s19-3.5 19-8v3c0 4.5-8.5 8-19 8S5 34.5 5 30Z" fill="#ffe6d3"/>
+  <ellipse cx="24" cy="10.5" rx="19" ry="8" fill="url(#tone)"/>
+  <path d="M5.1 10.5C6.9 19 41.1 19 42.9 10.5 42.8 21.6 5.2 21.6 5.1 10.5Z" fill="#ffdbc5"/>
+</svg>

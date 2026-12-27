@@ -1,0 +1,12 @@
+{
+  "ProcessId": 28404,
+  "ProcessName": "JerryWorkstation",
+  "StartedUtc": "2026-12-26T14:59:05.8231675+00:00",
+  "SampleMs": 6008.046,
+  "LogicalProcessors": 6,
+  "CpuMs": 2890.625,
+  "CpuCapacityPct": 8.01876,
+  "Gpu3DEnginesMeasured": 0,
+  "BusiestGpu3DEngine": null,
+  "GpuNote": "No matching, valid GPU 3D counter pair for this PID."
+}

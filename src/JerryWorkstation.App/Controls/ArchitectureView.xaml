@@ -1,0 +1,149 @@
+<UserControl x:Class="JerryWorkstation.App.Controls.ArchitectureView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" KeyDown="CanvasKeyDown">
+    <UserControl.Resources>
+        <Style x:Key="BoardAction" TargetType="Button">
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="MinWidth" Value="29"/>
+            <Setter Property="Height" Value="29"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#2A4064"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid CornerRadius="16" BorderBrush="#5CB3C9E8" BorderThickness="1" Padding="1">
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0.95,1">
+                <GradientStop Color="#B7F0F7FF" Offset="0"/>
+                <GradientStop Color="#B9F5F4FF" Offset="1"/>
+            </LinearGradientBrush>
+        </Grid.Background>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Image Grid.RowSpan="3" Source="ms-appx:///Assets/Grid.svg" Stretch="UniformToFill"
+               Opacity="0.61" IsHitTestVisible="False"/>
+        <Border Grid.RowSpan="3" IsHitTestVisible="False">
+            <Border.Background>
+                <RadialGradientBrush Center="0.75,0.4" GradientOrigin="0.75,0.4" RadiusX="0.68" RadiusY="0.78">
+                    <GradientStop Offset="0" Color="#25B2A3FF"/>
+                    <GradientStop Offset="1" Color="#00C1D9FF"/>
+                </RadialGradientBrush>
+            </Border.Background>
+        </Border>
+        <Grid Margin="10,10,10,0" SizeChanged="ToolsResized" ColumnSpacing="6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="#DCFFFFFF" BorderBrush="#69BCD1EB" BorderThickness="1" CornerRadius="13" Padding="2">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <ToggleButton x:Name="ConnectMode" Click="ConnectClick" Height="29" Padding="9,4"
+                                  CornerRadius="10" BorderThickness="0" Background="Transparent"
+                                  Foreground="#2A4064"
+                                  AutomationProperties.Name="连线" ToolTipService.ToolTip="连线 · 依次选择起点和终点">
+                        <ToggleButton.Resources>
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#096ADE"/>
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#085AC3"/>
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#054AAB"/>
+                            <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#FFFFFF"/>
+                        </ToggleButton.Resources>
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xE71B;" FontSize="13"/>
+                            <TextBlock x:Name="ConnectCaption" Text="连线" FontSize="12"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <Button x:Name="ArrangeAction" Style="{StaticResource BoardAction}" Click="ArrangeClick"
+                            AutomationProperties.Name="自动排列" ToolTipService.ToolTip="自动排列节点并适应窗口">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xECA5;" FontSize="13"/>
+                            <TextBlock x:Name="ArrangeCaption" Text="自动排列" FontSize="12"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="EdgeAction" Style="{StaticResource BoardAction}" Click="EdgesClick"
+                            AutomationProperties.Name="管理连线" ToolTipService.ToolTip="查看或删除连线">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xEA37;" FontSize="13"/>
+                            <TextBlock x:Name="EdgeCount" FontSize="12" Text="0"/>
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout x:Name="Connections" Placement="Bottom">
+                                <StackPanel Spacing="10" MinWidth="255" MaxWidth="360">
+                                    <TextBlock Text="管理连线" FontSize="15" FontWeight="SemiBold"/>
+                                    <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                                        <StackPanel x:Name="ConnectionRows" Spacing="4" Margin="0,0,12,0"/>
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Border Width="1" Height="14" Background="#60ACC1DC" Margin="2,0"/>
+                    <ToggleButton x:Name="SnapMode" Height="29" Padding="9,4"
+                                  CornerRadius="10" BorderThickness="0" Background="Transparent"
+                                  Foreground="#2A4064"
+                                  AutomationProperties.Name="网格吸附" ToolTipService.ToolTip="20px 网格吸附 · 拖动时自动对齐">
+                        <ToggleButton.Resources>
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#096ADE"/>
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#085AC3"/>
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#054AAB"/>
+                            <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#FFFFFF"/>
+                        </ToggleButton.Resources>
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xE80A;" FontSize="13"/>
+                            <TextBlock x:Name="SnapCaption" Text="吸附" FontSize="12"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <Button x:Name="UndoAction" Style="{StaticResource BoardAction}" Click="UndoClick"
+                            IsEnabled="False"
+                            AutomationProperties.Name="撤销" ToolTipService.ToolTip="撤销  Ctrl+Z">
+                        <FontIcon Glyph="&#xE7A7;" FontSize="13"/>
+                    </Button>
+                    <Button x:Name="RedoAction" Style="{StaticResource BoardAction}" Click="RedoClick"
+                            IsEnabled="False"
+                            AutomationProperties.Name="重做" ToolTipService.ToolTip="重做  Ctrl+Y">
+                        <FontIcon Glyph="&#xE7A6;" FontSize="13"/>
+                    </Button>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Background="#DCFFFFFF" BorderBrush="#69BCD1EB" BorderThickness="1" CornerRadius="13" Padding="2">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource BoardAction}" Click="ZoomOut" AutomationProperties.Name="缩小" ToolTipService.ToolTip="缩小">
+                        <FontIcon Glyph="&#xE738;" FontSize="13"/>
+                    </Button>
+                    <Button Style="{StaticResource BoardAction}" Click="ResetZoom" Padding="1" Width="42" AutomationProperties.Name="重置缩放" ToolTipService.ToolTip="重置为 100%">
+                        <TextBlock x:Name="ZoomLabel" Text="100%" FontSize="12" Foreground="#35496B"/>
+                    </Button>
+                    <Button Style="{StaticResource BoardAction}" Click="ZoomIn" AutomationProperties.Name="放大" ToolTipService.ToolTip="放大">
+                        <FontIcon Glyph="&#xE710;" FontSize="13"/>
+                    </Button>
+                    <Border Width="1" Height="14" Background="#60ACC1DC" Margin="2,0"/>
+                    <Button Style="{StaticResource BoardAction}" Click="FitClick" AutomationProperties.Name="适应窗口" ToolTipService.ToolTip="适应窗口">
+                        <FontIcon Glyph="&#xE9A6;" FontSize="13"/>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <ScrollViewer x:Name="Viewport" Grid.Row="1" Margin="4,0" ZoomMode="Enabled"
+                      MinZoomFactor="0.3" MaxZoomFactor="2" ViewChanged="ViewChanged" SizeChanged="ViewportResized"
+                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollMode="Enabled" VerticalScrollMode="Enabled"
+                      HorizontalContentAlignment="Left" VerticalContentAlignment="Top">
+            <Canvas x:Name="Graph" Background="Transparent" Tapped="BackgroundTap"/>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    IsHitTestVisible="False" Spacing="6" MaxWidth="280" Margin="16">
+            <Image Source="ms-appx:///Assets/Icons/Architecture.svg" Width="34" Height="34" Margin="0,0,0,4"/>
+            <TextBlock Text="画布还是空的" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold"/>
+            <TextBlock Text="在组件库加入技术后，即可拖动节点、绘制连线。" TextAlignment="Center" TextWrapping="Wrap" Foreground="#485E80" FontSize="12.5"/>
+        </StackPanel>
+        <TextBlock x:Name="Hint" Grid.Row="2" Margin="12,4,12,8" TextTrimming="CharacterEllipsis"
+                   Foreground="#4C6382" FontSize="11.5" AutomationProperties.LiveSetting="Polite"/>
+    </Grid>
+</UserControl>

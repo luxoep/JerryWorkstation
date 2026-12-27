@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="cloud" x1="12%" y1="5%" x2="85%" y2="98%">
+      <stop offset="0" stop-color="#93ffcc"/>
+      <stop offset="0.52" stop-color="#24d9a4"/>
+      <stop offset="1" stop-color="#009ca7"/>
+    </linearGradient>
+    <linearGradient id="front" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0" stop-color="#56f6ce"/>
+      <stop offset="1" stop-color="#009394"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="36%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#93ffec"/>
+    </linearGradient>
+  </defs>
+  <path d="M12.5 37a11 11 0 0 1-1.2-21.9A13.8 13.8 0 0 1 38 18.3 9.5 9.5 0 0 1 37 37Z" fill="url(#cloud)"/>
+  <path d="M11.3 15.1A13.8 13.8 0 0 1 38 18.3c-3 0-5.8 1.1-8.2 3.2l-13.3 12C8.9 29.8 8.7 20.8 11.3 15.1Z" fill="#d8ffde" fill-opacity="0.22"/>
+  <path d="M12.5 37a11 11 0 1 1 7.1-19.4l15.5 13.8c1.9 1.7 4.3 2.6 6.5 2.6h2.2a9.5 9.5 0 0 1-6.8 3Z" fill="url(#front)"/>
+  <path d="M18.5 37v-7.7l-.5.5a4 4 0 0 1-5.6-5.7l8.8-8.8a4 4 0 0 1 5.6 0l8.8 8.8a4 4 0 0 1-5.6 5.7l-.5-.5V37Z" fill="#007874" fill-opacity="0.32"/>
+  <path d="m22.3 16.9-9 9a2.4 2.4 0 0 0 3.4 3.4l4.3-4.4V42a3 3 0 0 0 6 0V24.9l4.3 4.4a2.4 2.4 0 0 0 3.4-3.4l-9-9a2.4 2.4 0 0 0-3.4 0Z" fill="url(#arrow)"/>
+</svg>

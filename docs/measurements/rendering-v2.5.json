@@ -1,0 +1,18 @@
+{
+  "Version": "2.5.0",
+  "ClientWidthDip": 1464,
+  "ClientHeightDip": 931,
+  "Scale": 1,
+  "Glass": true,
+  "Motion": true,
+  "LocalAcrylic": true,
+  "AnimatedSwitches": 30,
+  "CompletedExits": 30,
+  "SampleMs": 10017,
+  "SelectionChanges": 30,
+  "RenderingCallbacks": 716,
+  "MedianCallbackIntervalMs": 13.34,
+  "P95CallbackIntervalMs": 18.47,
+  "MaxCallbackIntervalMs": 71.56,
+  "IntervalsAbove33ms": 4
+}

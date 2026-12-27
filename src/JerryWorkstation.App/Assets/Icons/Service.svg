@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="lid" x1="16%" y1="0%" x2="82%" y2="100%">
+      <stop offset="0" stop-color="#f0dcff"/>
+      <stop offset="1" stop-color="#a392ff"/>
+    </linearGradient>
+    <linearGradient id="rack" x1="0%" y1="0%" x2="95%" y2="100%">
+      <stop offset="0" stop-color="#cd9bff"/>
+      <stop offset="0.55" stop-color="#9259f4"/>
+      <stop offset="1" stop-color="#5933ce"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0%" y1="0%" x2="94%" y2="100%">
+      <stop offset="0" stop-color="#a384ff"/>
+      <stop offset="0.58" stop-color="#7144e7"/>
+      <stop offset="1" stop-color="#4325b5"/>
+    </linearGradient>
+    <linearGradient id="light" x1="12%" y1="4%" x2="88%" y2="98%">
+      <stop offset="0" stop-color="#ebffff"/>
+      <stop offset="1" stop-color="#5df7d1"/>
+    </linearGradient>
+  </defs>
+  <path d="m3 31 4.5-9A4 4 0 0 1 11 20h26a4 4 0 0 1 3.5 2L45 31v6H3Z" fill="#8e79ff"/>
+  <rect x="3" y="28" width="42" height="16" rx="4.5" fill="url(#base)"/>
+  <path d="M3 33a5 5 0 0 1 5-5h30L3 41Z" fill="#edddff" fill-opacity="0.13"/>
+  <circle cx="11.5" cy="36" r="3" fill="url(#light)"/>
+  <path d="M28 34v4m5-4v4m5-4v4" stroke="#decfff" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="m3.4 11.8 4.2-6.4A4 4 0 0 1 11 3.5h26a4 4 0 0 1 3.4 1.9l4.2 6.4v5H3.4Z" fill="url(#lid)"/>
+  <rect x="3" y="9" width="42" height="16" rx="4.5" fill="url(#rack)"/>
+  <path d="M3 14a5 5 0 0 1 5-5h30L3 22Z" fill="#ffecff" fill-opacity="0.2"/>
+  <circle cx="11.5" cy="17" r="3" fill="url(#light)"/>
+  <path d="M28 15v4m5-4v4m5-4v4" stroke="#f4eaff" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
