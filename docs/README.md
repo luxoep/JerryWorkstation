@@ -1,10 +1,10 @@
 # Jerry Workstation documentation
 
-[English overview](../README.md) · [简体中文](../README.zh-CN.md) · [Professional 2.5.0 for Windows](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.0)
+[English overview](../README.md) · [简体中文](../README.zh-CN.md) · [Professional 2.5.1 for Windows](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1)
 
 | I want to… | Start here |
 | --- | --- |
-| Install, upgrade or move my projects | [Portable and MSIX setup](guides/MSIX.md) |
+| Install, upgrade or move my projects | [Signed MSIX setup and migration](guides/MSIX.md) |
 | Find the source behind a component | [Catalog and article references](guides/Knowledge.md) · [Jerry’s developer notes](https://luxoep.github.io/zh-Hans/docs/intro) |
 | Read a sample export | [Custom groups](examples/Professional-CustomGroups.md) · [Classic A/B](examples/Professional-AB.md) |
 | Preview the app | [Home](assets/workstation.jpg) · [Canvas](assets/canvas.jpg) · [Presentation](assets/presentation.jpg) · [Icons](assets/icons.png) |
@@ -19,7 +19,7 @@ The application, article collection, sample reports and historical records use S
 
 本目录按职责分层管理项目文档、示例、视觉预览、性能样本与历史归档，避免与可分发的安装包混淆。
 
-> 从 [GitHub Releases](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.0) 获取安装包、便携版、源码与[校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/SHA256SUMS.txt)。
+> 从 [GitHub Releases](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) 获取签名 MSIX、公钥证书、安装脚本、源码与[校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/SHA256SUMS.txt)。
 
 ## 目录总览
 

@@ -359,7 +359,8 @@ internal sealed class TrayIconService : IDisposable
         {
             _ = AppendMenuW(menu, MF_STRING, CmdRestore, "打开 Jerry Workstation");
             _ = AppendMenuW(menu, MF_STRING, CmdPresentation, "进入演示模式 (F5)");
-            _ = AppendMenuW(menu, MF_STRING, CmdSyncShortcuts, "同步开始菜单与桌面快捷方式");
+            if (ShortcutService.IsPackaged)
+                _ = AppendMenuW(menu, MF_STRING, CmdSyncShortcuts, "创建或修复桌面快捷方式");
             _ = AppendMenuW(menu, MF_SEPARATOR, 0, null);
             _ = AppendMenuW(menu, MF_STRING, CmdExit, "退出");
 

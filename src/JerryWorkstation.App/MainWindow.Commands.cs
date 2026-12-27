@@ -187,17 +187,15 @@ public sealed partial class MainWindow
         {
             FontSize = 12, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed
         };
-        var syncShortcuts = Pages.Ui.ActionButton("创建 / 同步开始菜单与桌面快捷方式", () =>
+        var syncShortcuts = Pages.Ui.ActionButton("创建或修复桌面快捷方式", () =>
         {
             try
             {
-                var report = ShortcutService.EnsureShortcuts(overwriteExisting: true);
+                ShortcutService.EnsureShortcuts(overwriteExisting: true);
                 shortcutStatus.Foreground = Visuals.Brush(0xff00877cu);
-                shortcutStatus.Text = ShortcutService.IsPackaged && !report.StartMenuCreated && !report.DesktopCreated
-                    ? "当前为打包应用，请在系统应用列表管理快捷方式。"
-                    : "已同步到开始菜单与桌面";
+                shortcutStatus.Text = "桌面快捷方式已更新。开始菜单入口由 Windows 管理。";
                 shortcutStatus.Visibility = Visibility.Visible;
-                SetStatus("已同步开始菜单与桌面快捷方式");
+                SetStatus("已更新桌面快捷方式");
             }
             catch (Exception ex)
             {
@@ -207,7 +205,7 @@ public sealed partial class MainWindow
             }
         }, "\uE895");
         syncShortcuts.HorizontalAlignment = HorizontalAlignment.Left;
-        content.Children.Add(syncShortcuts);
+        if (ShortcutService.IsPackaged) content.Children.Add(syncShortcuts);
         content.Children.Add(shortcutStatus);
         content.Children.Add(new TextBlock
         {
@@ -245,7 +243,7 @@ public sealed partial class MainWindow
         try
         {
             ShortcutService.EnsureShortcuts(overwriteExisting: true);
-            SetStatus("已同步开始菜单与桌面快捷方式");
+            SetStatus("已更新桌面快捷方式");
         }
         catch (Exception ex)
         {

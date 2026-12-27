@@ -5,226 +5,120 @@ namespace JerryWorkstation.App.Services;
 
 internal static class ShortcutService
 {
-    public sealed record ShortcutReport(string StartMenuPath, string DesktopPath, bool StartMenuCreated, bool DesktopCreated);
-
-    private const string ShortcutDescription = "Jerry Workstation · Professional 技术选型工作台";
-    private const int ErrorSuccess = 0;
+    private const string LinkName = "Jerry Workstation.lnk";
+    private const string LegacyLinkName = "Jerry Workstation (MSIX).lnk";
     private const int ErrorInsufficientBuffer = 122;
-
-    private static readonly PropertyKey PkeyAppUserModelId = new()
-    {
-        fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"),
-        pid = 5
-    };
+    private static readonly StringComparer Paths = StringComparer.OrdinalIgnoreCase;
 
     public static bool IsPackaged { get; } = DetectPackaged();
 
-    public static ShortcutReport EnsureShortcuts(bool overwriteExisting = false)
+    public static void EnsureShortcuts(bool overwriteExisting = false)
     {
-        string startMenuPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-            "Jerry Workstation.lnk");
-        string desktopPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            IsPackaged ? "Jerry Workstation (MSIX).lnk" : "Jerry Workstation.lnk");
-        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Icons", "Brand.ico");
+        if (!IsPackaged)
+            throw new InvalidOperationException("请从已安装的 Jerry Workstation 创建桌面快捷方式。");
 
-        if (IsPackaged)
+        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (string.IsNullOrWhiteSpace(desktop)) throw new DirectoryNotFoundException("找不到桌面目录。");
+
+        string path = Path.Combine(desktop, LinkName);
+        string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        string arguments = $@"shell:AppsFolder\{Windows.ApplicationModel.Package.Current.Id.FamilyName}!Professional";
+        string icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Icons", "Brand.ico");
+        string legacyExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Programs", "JerryWorkstation", "JerryWorkstation.exe");
+
+        bool IsPackagedLink(LinkInfo link) => Paths.Equals(link.Target, explorer) && Paths.Equals(link.Arguments, arguments);
+        bool IsLegacyLink(LinkInfo link) => Paths.Equals(link.Target, legacyExe) && link.Arguments.Length == 0;
+
+        var current = ReadShortcut(path);
+        if (current != null && !IsPackagedLink(current) && !IsLegacyLink(current))
+            throw new IOException("桌面已有同名的其他快捷方式，已保留原文件。");
+
+        // Create a fresh link so a retired executable's AppUserModelID is never carried forward.
+        if (current == null || overwriteExisting || !IsPackagedLink(current) || !Paths.Equals(current.Icon, icon))
         {
-            bool desktopCreated = false;
-            if (overwriteExisting || !File.Exists(desktopPath))
+            string temporary = Path.Combine(desktop, $"JerryWorkstation-{Guid.NewGuid():N}.lnk");
+            try
             {
-                string family = Windows.ApplicationModel.Package.Current.Id.FamilyName;
-                string explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-                CreateShortcut(
-                    shortcutPath: desktopPath,
-                    targetPath: explorerPath,
-                    arguments: $"shell:AppsFolder\\{family}!Professional",
-                    workingDirectory: null,
-                    iconPath: iconPath,
-                    description: ShortcutDescription,
-                    appUserModelId: null);
-                desktopCreated = true;
+                CreateShortcut(temporary, explorer, arguments, icon);
+                if (ReadShortcut(temporary) is not { } candidate || !IsPackagedLink(candidate) || ReadShortcut(path) != current)
+                    throw new IOException("快捷方式验证失败，已保留原文件。");
+                File.Move(temporary, path, overwrite: current != null);
             }
-            return new ShortcutReport(startMenuPath, desktopPath, StartMenuCreated: false, DesktopCreated: desktopCreated);
+            finally { File.Delete(temporary); }
         }
 
-        string? processPath = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(processPath))
+        string oldPath = Path.Combine(desktop, LegacyLinkName);
+        if (ReadShortcut(oldPath) is { } old && IsPackagedLink(old)) File.Delete(oldPath);
+
+        // Windows registers the packaged Start entry. Only retire the original per-user EXE link.
+        string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        if (!string.IsNullOrWhiteSpace(programs))
         {
-            return new ShortcutReport(startMenuPath, desktopPath, StartMenuCreated: false, DesktopCreated: false);
+            string oldStart = Path.Combine(programs, LinkName);
+            if (ReadShortcut(oldStart) is { } start && IsLegacyLink(start)) File.Delete(oldStart);
         }
-
-        bool startCreated = false;
-        if (overwriteExisting || !File.Exists(startMenuPath))
-        {
-            CreateShortcut(
-                shortcutPath: startMenuPath,
-                targetPath: processPath,
-                arguments: null,
-                workingDirectory: AppContext.BaseDirectory,
-                iconPath: iconPath,
-                description: ShortcutDescription,
-                appUserModelId: TrayIconService.AppUserModelId);
-            startCreated = true;
-        }
-
-        bool unpackagedDesktopCreated = false;
-        if (overwriteExisting || !File.Exists(desktopPath))
-        {
-            CreateShortcut(
-                shortcutPath: desktopPath,
-                targetPath: processPath,
-                arguments: null,
-                workingDirectory: AppContext.BaseDirectory,
-                iconPath: iconPath,
-                description: ShortcutDescription,
-                appUserModelId: TrayIconService.AppUserModelId);
-            unpackagedDesktopCreated = true;
-        }
-
-        return new ShortcutReport(startMenuPath, desktopPath, startCreated, unpackagedDesktopCreated);
     }
 
     public static void EnsureOnNormalStartup()
     {
-        if (Environment.GetCommandLineArgs().Contains("--benchmark", StringComparer.OrdinalIgnoreCase) ||
-            !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("JERRY_WORKSTATION_HOME")))
-        {
-            return;
-        }
+        if (!IsPackaged || Environment.GetCommandLineArgs().Contains("--benchmark", StringComparer.OrdinalIgnoreCase) ||
+            !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("JERRY_WORKSTATION_HOME"))) return;
 
-        try
-        {
-            _ = EnsureShortcuts(overwriteExisting: false);
-        }
+        try { EnsureShortcuts(); }
         catch
         {
-            // Never fail app startup if shell shortcut creation is blocked.
+            // The app remains usable if Windows blocks desktop access. Settings provides a manual retry.
         }
     }
 
     private static bool DetectPackaged()
     {
-        try
-        {
-            uint length = 0;
-            int result = GetCurrentPackageFullName(ref length, IntPtr.Zero);
-            return result == ErrorSuccess || result == ErrorInsufficientBuffer;
-        }
-        catch
-        {
-            return false;
-        }
+        uint length = 0;
+        return GetCurrentPackageFullName(ref length, IntPtr.Zero) is 0 or ErrorInsufficientBuffer;
     }
 
-    private static void CreateShortcut(
-        string shortcutPath,
-        string targetPath,
-        string? arguments,
-        string? workingDirectory,
-        string iconPath,
-        string description,
-        string? appUserModelId)
-    {
-        string? parent = Path.GetDirectoryName(shortcutPath);
-        if (!string.IsNullOrWhiteSpace(parent))
-        {
-            Directory.CreateDirectory(parent);
-        }
+    private sealed record LinkInfo(string Target, string Arguments, string Icon);
 
-        object? comObj = null;
+    private static LinkInfo? ReadShortcut(string path)
+    {
+        if (!File.Exists(path)) return null;
+        if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+            throw new IOException("已保留重定向的快捷方式。");
+
+        object obj = new ShellLink();
         try
         {
-            comObj = new ShellLink();
-            var link = (IShellLinkW)comObj;
-            link.SetPath(targetPath);
-
-            if (!string.IsNullOrWhiteSpace(arguments))
-            {
-                link.SetArguments(arguments);
-            }
-
-            if (!string.IsNullOrWhiteSpace(workingDirectory))
-            {
-                link.SetWorkingDirectory(workingDirectory);
-            }
-
-            if (!string.IsNullOrWhiteSpace(iconPath) && File.Exists(iconPath))
-            {
-                link.SetIconLocation(iconPath, 0);
-            }
-
-            link.SetDescription(description);
-
-            if (!string.IsNullOrWhiteSpace(appUserModelId))
-            {
-                var propertyStore = (IPropertyStore)comObj;
-                var prop = PropVariant.FromString(appUserModelId);
-                try
-                {
-                    var key = PkeyAppUserModelId;
-                    propertyStore.SetValue(ref key, ref prop);
-                    propertyStore.Commit();
-                }
-                finally
-                {
-                    prop.Dispose();
-                }
-            }
-
-            var persistFile = (IPersistFile)comObj;
-            persistFile.Save(shortcutPath, true);
+            ((IPersistFile)obj).Load(path, 0);
+            var link = (IShellLinkW)obj;
+            var buffer = new StringBuilder(32768);
+            link.GetPath(buffer, buffer.Capacity, IntPtr.Zero, 0);
+            string target = buffer.ToString();
+            link.GetArguments(buffer.Clear(), buffer.Capacity);
+            string args = buffer.ToString();
+            link.GetIconLocation(buffer.Clear(), buffer.Capacity, out _);
+            return new LinkInfo(target, args, buffer.ToString());
         }
-        finally
+        finally { Marshal.FinalReleaseComObject(obj); }
+    }
+
+    private static void CreateShortcut(string path, string explorer, string arguments, string icon)
+    {
+        object obj = new ShellLink();
+        try
         {
-            if (comObj is not null && Marshal.IsComObject(comObj))
-            {
-                _ = Marshal.FinalReleaseComObject(comObj);
-            }
+            var link = (IShellLinkW)obj;
+            link.SetPath(explorer);
+            link.SetArguments(arguments);
+            link.SetIconLocation(icon, 0);
+            link.SetDescription("Jerry Workstation Professional");
+            ((IPersistFile)obj).Save(path, true);
         }
+        finally { Marshal.FinalReleaseComObject(obj); }
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetCurrentPackageFullName(ref uint packageFullNameLength, IntPtr packageFullName);
-
-    [DllImport("ole32.dll")]
-    private static extern int PropVariantClear(ref PropVariant pvar);
-
-    [StructLayout(LayoutKind.Sequential, Pack = 4)]
-    private struct PropertyKey
-    {
-        public Guid fmtid;
-        public uint pid;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct PropVariant : IDisposable
-    {
-        public ushort vt;
-        public ushort wReserved1;
-        public ushort wReserved2;
-        public ushort wReserved3;
-        public IntPtr pwszVal;
-        public IntPtr extra;
-
-        public static PropVariant FromString(string value) => new()
-        {
-            vt = 31, // VT_LPWSTR
-            pwszVal = Marshal.StringToCoTaskMemUni(value)
-        };
-
-        public void Dispose()
-        {
-            if (vt == 0 && pwszVal == IntPtr.Zero) return;
-            if (PropVariantClear(ref this) != 0 && pwszVal != IntPtr.Zero)
-            {
-                Marshal.FreeCoTaskMem(pwszVal);
-            }
-            pwszVal = IntPtr.Zero;
-            vt = 0;
-        }
-    }
 
     [ComImport]
     [Guid("00021401-0000-0000-C000-000000000046")]
@@ -269,17 +163,5 @@ internal static class ShortcutService
         void Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, [MarshalAs(UnmanagedType.Bool)] bool fRemember);
         void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
         void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
-    }
-
-    [ComImport]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    [Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
-    private interface IPropertyStore
-    {
-        void GetCount(out uint cProps);
-        void GetAt(uint iProp, out PropertyKey pkey);
-        void GetValue(ref PropertyKey key, out PropVariant pv);
-        void SetValue(ref PropertyKey key, ref PropVariant pv);
-        void Commit();
     }
 }

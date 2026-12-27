@@ -1,25 +1,20 @@
 # Jerry Workstation
 
-**Professional 2.5.0** · Windows 11 x64 · WinUI 3 · SQLite · [简体中文](README.zh-CN.md)
+**Professional 2.5.1** · Windows 11 x64 · WinUI 3 · SQLite · [简体中文](README.zh-CN.md)
 
 Turn a requirements discussion into an architecture you can present and a Markdown report your team can review. Explore technologies, sketch connections, and compare deployment choices in one Windows desktop app.
 
-**[Download the portable ZIP](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/JerryWorkstation-2.5.0-win-x64-portable.zip)** · [All downloads](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.0) · [Installation guide](docs/guides/MSIX.md) · [Sample report](docs/examples/Professional-CustomGroups.md)
+**[Download signed MSIX · 2.5.1.0](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.msix)** · [All downloads](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) · [Installation guide](docs/guides/MSIX.md) · [Sample report](docs/examples/Professional-CustomGroups.md)
 
 ![The technology tree with a React use case, article link and three project options in the cart](docs/assets/workstation.jpg)
 
-## Choose a Windows build
+## Install on Windows 11 x64
 
-The app interface, knowledge articles and generated report headings are in **Simplified Chinese**. The self-contained builds include the .NET and Windows App SDK runtimes.
+The interface, knowledge articles and report headings are in **Simplified Chinese**. The MSIX includes the .NET and Windows App SDK runtimes.
 
-| Build | Best for | How to start |
-| --- | --- | --- |
-| [Portable ZIP · 2.5.0](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/JerryWorkstation-2.5.0-win-x64-portable.zip) | Trying the app or using it daily | Extract the entire folder and open `JerryWorkstation.exe`. Keep the supporting files beside it. |
-| [Per-user setup](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/Install-Portable.ps1) | Installing under your Windows profile | Place this optional script next to the portable ZIP, then run `.\Install-Portable.ps1` in PowerShell. It creates Start menu and desktop shortcuts without administrator privileges. |
-| [MSIX · 2.5.0.0](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/JerryWorkstation-2.5.0.0-x64.msix) | Testing Windows package installation and updates | This build is self-signed. Read the [certificate and installation guide](docs/guides/MSIX.md) before changing machine-wide trust. |
-| [Source ZIP](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/JerryWorkstation-2.5.0-source.zip) | Reviewing or building the app | Open `JerryWorkstation.sln` on a Windows development machine. |
-
-Check downloads against [SHA256SUMS.txt](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/SHA256SUMS.txt). Save your work and exit the app before upgrading. Portable and MSIX builds keep separate data folders.
+1. Save your work, exit the app and back up your data. Download the [MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.msix) and [public certificate](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.cer). Check both against [SHA256SUMS.txt](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/SHA256SUMS.txt) and verify the certificate fingerprint independently.
+2. If the certificate is new to this PC, follow the [Windows import guide](docs/guides/MSIX.md). Install the verified certificate in **Local Machine → Trusted People** only. First-time trust requires administrator approval and affects everyone on the PC.
+3. In your everyday Windows account, double-click the MSIX to install or update. **Moving from a portable copy?** Turn off automatic launch and [copy your projects before first launch](docs/guides/MSIX.md#move-projects-from-a-legacy-installation).
 
 ## Try a design review
 
@@ -40,26 +35,22 @@ Check downloads against [SHA256SUMS.txt](https://github.com/luxoep/JerryWorkstat
 
 ## What changed in 2.5
 
+- Version 2.5.1 ships as a signed MSIX only. It keeps the 2.5.0 package identity and uses **Jerry Workstation** for both Start and the desktop.
 - Canvas history keeps up to 40 edits for the current group. If you move a node, add a component and then undo the move, the new component stays in the cart. Switching projects or groups starts a fresh history.
 - A saved comparison stays consistent when projects contain three or more groups. Selecting the group in the opposite column swaps the two sides.
 - The floating tab bar uses its own acrylic material. Transparency and motion follow app preferences and Windows accessibility settings.
 
-[Release notes](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.0) · [Version history](releases/CHANGELOG.md) · [Performance measurements](docs/guides/Performance.md)
+[Release notes](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) · [Version history](releases/CHANGELOG.md) · [Performance measurements](docs/guides/Performance.md)
 
 ## Your project files
 
 Design, comparison, presentation and export work offline. Opening an article or requesting a source check uses the network. The app stores projects in `projects.sqlite3` and preferences in `settings.json`. The optional contact address lives in local preferences. Check the **联系作者** section before sharing an exported report.
 
-| Build | Default data folder |
-| --- | --- |
-| Portable and per-user setup | `%LOCALAPPDATA%\JerryWorkstation` |
-| MSIX | `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalState` |
-
-Close the app before backing up a data folder. Reports default to `Jerry Workstation` inside your Windows Documents folder. [Installation and migration](docs/guides/MSIX.md) covers switching builds.
+Close the app and back up `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState` before upgrading or uninstalling. If you used an older portable copy, follow the [migration steps](docs/guides/MSIX.md#move-projects-from-a-legacy-installation) before removing it. Reports default to `Jerry Workstation` inside your Windows Documents folder.
 
 ## Build from source
 
-Use Windows x64, the .NET 8 SDK, Visual Studio with Windows app development tools, the Windows SDK and PowerShell 7.2 or later. The first restore needs access to NuGet.
+Open the [source archive](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1-source.zip) or clone the repository. Use Windows x64, the .NET 8 SDK, Visual Studio with Windows app development tools, the Windows SDK and PowerShell 7.2 or later. The first restore needs access to NuGet.
 
 ```powershell
 dotnet build JerryWorkstation.sln -c Release

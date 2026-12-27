@@ -39,7 +39,7 @@ $name = "$($identity.Name)-$($identity.Version)-$($identity.ProcessorArchitectur
 $work = Join-Path $dest ('.msix-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $work
 try {
-    # Use a mapping file so that packaging never modifies the portable build.
+    # The mapping file keeps the self-contained staging directory unchanged.
     $files = @{}
     foreach ($item in Get-ChildItem -LiteralPath $source -Recurse -File -Force) {
         $relative = [IO.Path]::GetRelativePath($source, $item.FullName)

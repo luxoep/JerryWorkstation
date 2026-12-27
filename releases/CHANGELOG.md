@@ -1,8 +1,20 @@
 # Jerry Workstation changelog
 
+## v2.5.1 · Professional for Windows 11 x64
+
+[Download signed MSIX](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) · [Installation guide](../docs/guides/MSIX.md) · [Release notes](RELEASE-v2.5.1.md)
+
+- **Distribution.** The signed MSIX is now the only Windows installer. The source archive remains available for review and development.
+- **Upgrades.** The package identity and signing certificate carry over from 2.5.0. Both Start and the desktop display **Jerry Workstation**.
+- **Projects.** The [migration guide](../docs/guides/MSIX.md#move-projects-from-a-legacy-installation) explains how to protect separate project libraries when retiring a portable copy.
+
+### 中文摘要
+
+v2.5.1 统一为签名 MSIX，沿用原有包身份和签名证书，开始菜单与桌面使用同一名称。旧普通版和 MSIX 数据分开存放，迁移前请分别备份。
+
 ## v2.5.0 · Professional for Windows 11 x64
 
-[Downloads](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.0) · [Installation guide](../docs/guides/MSIX.md) · [Release notes](RELEASE-v2.5.0.md)
+[Archived release notes](RELEASE-v2.5.0.md)
 
 - **Project integrity.** Cart and deployment edits stay intact when you revisit the canvas and use undo or redo.
 - **Comparison.** Save the left and right groups you want to compare. The on-screen review, Markdown summary and presentation follow that selection.
@@ -31,7 +43,7 @@ v2.5.0 保护购物车和部署位置的改动，统一对比页、Markdown 摘�
 
 ## v2.2.0（2026-12-26）
 
-- **开始菜单与桌面快捷方式自动化**：新增纯 COM `ShortcutService`（自动绑定 `AppUserModelID` 与 `Brand.ico`）、`Install-Portable.ps1`（一键安装至 `%LOCALAPPDATA%\Programs\JerryWorkstation\` 并自动创建开始菜单与桌面快捷方式）、升级 `Install-Msix.ps1` 安装后自动创建桌面快捷方式与核验开始菜单，并在「偏好设置」与系统托盘菜单提供一键同步入口。
+- **开始菜单与桌面快捷方式自动化**：新增纯 COM `ShortcutService`（自动绑定 `AppUserModelID` 与 `Brand.ico`）、旧版安装脚本（已于 v2.5.1 停止分发）、升级 `Install-Msix.ps1` 安装后自动创建桌面快捷方式与核验开始菜单，并在「偏好设置」与系统托盘菜单提供一键同步入口。
 - **全链路统一图标与动态品牌图标**：基于现有 `J>` 标志升级苹果质感渐变、高光描边与星光点，重建 7 档 `Brand.ico`（16–256 px）、3 套状态托盘图标与 11 枚 MSIX 高分/unplated 图标；新增 WinUI Composition 动态矢量控件 `BrandMark`（玻璃扫光、星光呼吸、已就绪薄荷青 / 未保存琥珀金 / 演示天际蓝状态联动，关闭动效时静默回退），统一覆盖标题栏、底部状态栏、首页树根与演示模式。
 - **系统托盘状态栏图标同步**：新增轻量 Win32 `TrayIconService`（同步 `AppUserModelID` 与 `WM_SETICON`，随状态柔和切换同源托盘图标并显示项目状态提示，支持单击唤起窗口与右键快捷菜单，退出零残留）。
 

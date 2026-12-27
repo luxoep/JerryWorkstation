@@ -4,10 +4,8 @@ using namespace System.IO.Compression
 using namespace System.Security.Cryptography
 [CmdletBinding()]
 param(
-    [switch] $SourceOnly,
     [switch] $Force,
     [string] $Version,
-    [string] $PublishDirectory,
     [ValidatePattern('^[a-zA-Z0-9_-]{1,24}$')] [string] $SourceRevision
 )
 
@@ -15,38 +13,32 @@ $ErrorActionPreference = 'Stop'
 $root = (Get-Item -LiteralPath (Join-Path $PSScriptRoot '..')).FullName
 $meta = Get-Content -LiteralPath (Join-Path $root 'version.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 if (-not $Version) { $Version = $meta.version }
-if (-not $PublishDirectory) { $PublishDirectory = Join-Path $root 'artifacts\publish\win-x64' }
 
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a version number in X.Y.Z format.' }
 $releaseRoot = Join-Path $root "releases\v$Version"
-$portableDir = [Directory]::CreateDirectory((Join-Path $releaseRoot 'portable')).FullName
 $sourceDir = [Directory]::CreateDirectory((Join-Path $releaseRoot 'source')).FullName
 $suffix = if ($SourceRevision) { "-$SourceRevision" } else { '' }
 $srcZip = Join-Path $sourceDir "JerryWorkstation-$Version-source$suffix.zip"
-$appZip = Join-Path $portableDir "JerryWorkstation-$Version-win-x64-portable.zip"
 if ((Get-Item -LiteralPath $releaseRoot).Attributes -band [FileAttributes]::ReparsePoint) { throw "Unexpected link: $releaseRoot" }
-if (-not $Force -and ((Test-Path -LiteralPath $srcZip) -or (!$SourceOnly -and (Test-Path -LiteralPath $appZip)))) {
-    throw "Destination exists under $releaseRoot. Pass -Force to replace or use -SourceOnly -SourceRevision r2."
+if ((Get-Item -LiteralPath $sourceDir).Attributes -band [FileAttributes]::ReparsePoint) { throw "Unexpected link: $sourceDir" }
+if (-not $Force -and (Test-Path -LiteralPath $srcZip)) {
+    throw "Destination exists under $releaseRoot. Pass -Force to replace or use -SourceRevision r2."
 }
 
-function Get-PublicBundleFiles([string]$Folder, [bool]$Source) {
+function Get-PublicBundleFiles([string]$Folder) {
     if ((Get-Item -LiteralPath $Folder).Attributes -band [FileAttributes]::ReparsePoint) { throw "Unexpected link: $Folder" }
     foreach ($item in Get-ChildItem -LiteralPath $Folder -Force) {
         if ($item.Attributes -band [FileAttributes]::ReparsePoint) { continue }
         if ($item.PSIsContainer) {
             if ($item.Name -notmatch '^(\..*|bin|obj|node_modules|artifacts|releases|TestResults|secrets?|private|certs?|keys?|local|userdata|profiles?)$') {
-                Get-PublicBundleFiles $item.FullName $Source
+                Get-PublicBundleFiles $item.FullName
             }
             continue
         }
-        if ($Source) {
-            if ($item.Name -match '(?:^|[._-])(private|secrets?|credentials?|passwords?|tokens?|local|user|settings|appsettings|launchSettings|env)(?:$|[._-])') { continue }
-            if ($item.Extension -notin '.cs','.csproj','.props','.xaml','.manifest','.sql','.xml','.md','.ps1','.cjs','.gitignore','.svg','.png','.jpg','.ico','.json') { continue }
-            if ($item.Extension -eq '.json' -and $item.Name -notin 'version.json','package.json','package-lock.json' -and
-                $item.Name -notmatch '^(hardware|rendering|baseline)(-v\d+(\.\d+)*)?\.json$') { continue }
-        } else {
-            if ($item.Extension -notin '.exe','.dll','.mui','.pri','.xbf','.winmd','.json','.svg','.png','.ico','.html') { continue }
-            if ($item.Extension -eq '.json' -and $item.Name -notmatch '^(JerryWorkstation\.(deps|runtimeconfig)|workloads(\.\w+)?)\.json$') { continue }
-        }
+        if ($item.Name -match '(?:^|[._-])(private|secrets?|credentials?|passwords?|tokens?|local|user|settings|appsettings|launchSettings|env)(?:$|[._-])') { continue }
+        if ($item.Extension -notin '.cs','.csproj','.props','.xaml','.manifest','.sql','.xml','.md','.ps1','.cjs','.gitignore','.svg','.png','.jpg','.ico','.json') { continue }
+        if ($item.Extension -eq '.json' -and $item.Name -notin 'version.json','package.json','package-lock.json' -and
+            $item.Name -notmatch '^(hardware|rendering|baseline)(-v\d+(\.\d+)*)?\.json$') { continue }
         $item
     }
 }
@@ -84,19 +76,7 @@ $sourceFiles = @(
         if ($item.PSIsContainer -or ($item.Attributes -band [FileAttributes]::ReparsePoint)) { throw "Invalid input: $name" }
         $item
     }
-    foreach ($name in 'src','tests','tools','docs','packaging') { Get-PublicBundleFiles (Join-Path $root $name) $true }
+    foreach ($name in 'src','tests','tools','docs','packaging') { Get-PublicBundleFiles (Join-Path $root $name) }
     Get-ChildItem -LiteralPath (Join-Path $root 'releases') -File -Filter '*.md' | Where-Object Name -ne 'LATEST.md'
 )
-if (!$SourceOnly) {
-    $clientFiles = @(Get-PublicBundleFiles $PublishDirectory $false)
-    if ('JerryWorkstation.exe' -notin $clientFiles.Name) { throw 'Missing release executable.' }
-    if ($clientFiles.Count -ne @(Get-ChildItem -LiteralPath $PublishDirectory -Recurse -File -Force).Count) {
-        throw 'Unexpected files in publish folder. Inspect before packaging.'
-    }
-    New-VerifiedBundle $PublishDirectory "JerryWorkstation-$Version-win-x64" $appZip $clientFiles $Force.IsPresent
-    $portableInstaller = Join-Path $PSScriptRoot 'Packaging\Install-Portable.ps1'
-    if (Test-Path -LiteralPath $portableInstaller) {
-        Copy-Item -LiteralPath $portableInstaller -Destination $portableDir -Force
-    }
-}
 New-VerifiedBundle $root "JerryWorkstation-$Version-source" $srcZip $sourceFiles $Force.IsPresent

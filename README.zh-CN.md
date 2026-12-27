@@ -1,22 +1,20 @@
-# Jerry Workstation · Professional v2.5.0
+# Jerry Workstation · Professional v2.5.1
 
 [English](README.md) · **简体中文**
 
 Jerry Workstation 是一款基于 C#、.NET 8、WinUI 3 与 SQLite 的 Windows 桌面工作台，适合现场梳理需求、设计架构和向客户演示方案。浅色悬浮导航可切换五个工作区，右侧的**全局购物车**支持自定义方案分组。所有选型、画布连线、多分组对比、部署拓扑与 Markdown 导出均可完全离线运行，仅在查阅或在线复核 [Jerry 开发笔记](https://luxoep.github.io/zh-Hans/docs/intro) 原文出处时需要联网。
 
-[最新安装包入口](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.0) · [验收计划](PLAN.md) · [文档中心](docs/README.md) · [知识出处清单](docs/guides/Knowledge.md) · [MSIX 安装与升级说明](docs/guides/MSIX.md) · [性能记录](docs/guides/Performance.md) · [版本日志](releases/CHANGELOG.md)
+[最新安装包入口](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.1) · [验收计划](PLAN.md) · [文档中心](docs/README.md) · [知识出处清单](docs/guides/Knowledge.md) · [MSIX 安装与升级说明](docs/guides/MSIX.md) · [性能记录](docs/guides/Performance.md) · [版本日志](releases/CHANGELOG.md)
 
-## 获取 Professional v2.5.0
+## 获取 Professional v2.5.1
 
-**Windows 11 x64 · 简体中文界面**。首次体验可[下载便携版 ZIP](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/JerryWorkstation-2.5.0-win-x64-portable.zip)，完整解压后启动 `JerryWorkstation.exe`。程序需使用同目录的运行时和资源文件。
+**Windows 11 x64 · 简体中文界面**。唯一安装包为[签名 MSIX 2.5.1.0](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.msix)，开始菜单和桌面统一显示为 **Jerry Workstation**。
 
-| 版本 | 使用方式 |
-| --- | --- |
-| 便携版 2.5.0 | 无需管理员权限。若希望固定安装位置，可将 [Install-Portable.ps1](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/Install-Portable.ps1) 与 ZIP 放在同一目录运行，程序会安装到 `%LOCALAPPDATA%\Programs\JerryWorkstation` 并创建桌面和开始菜单快捷方式。 |
-| MSIX 测试版 2.5.0.0 | 适合验证 Windows 包身份和升级。使用自签名证书，首次信任会影响本机所有用户。请先阅读[证书与安装指引](docs/guides/MSIX.md)。 |
-| 源码包 | [下载源码 ZIP](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/JerryWorkstation-2.5.0-source.zip)，或克隆本仓库。 |
+1. 保存项目、退出应用并备份数据。下载上方 MSIX 和[公钥证书](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.cer)，按[校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/SHA256SUMS.txt) 核对文件，并通过独立渠道确认指纹。
+2. 首次信任时，按[安装指引](docs/guides/MSIX.md#中文安装说明)将已核验的证书导入「本地计算机 → 受信任人」。此操作需管理员批准，会影响本机所有用户。
+3. 使用日常 Windows 账户双击 MSIX 安装或升级。**如需迁移旧普通版项目**，请取消安装后自动启动，在[完成迁移](docs/guides/MSIX.md#迁移旧普通版项目)后首次打开应用。
 
-从 [GitHub Releases](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.0) 获取安装包、证书、安装脚本与[校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.0/SHA256SUMS.txt)。升级前保存项目并退出客户端。便携版与 MSIX 的数据目录独立，切换版本类型时请先备份。
+[下载源码](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1-source.zip) · [查看签名校验报告](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.1/JerryWorkstation-2.5.1.0-x64.verification.json)
 
 v2.5.0 将所选两组及其左右顺序用于对比页、演示与 Markdown 摘要。画布撤销与重做会保护其他页面产生的购物车和部署改动。浅色悬浮导航使用独立亚克力材质，可随系统设置回退。
 
@@ -41,10 +39,10 @@ v2.5.0 将所选两组及其左右顺序用于对比页、演示与 Markdown 摘
 ## 快捷键、导出与联系作者
 
 - **Ctrl+N** 新建 · **Ctrl+O** 打开 · **Ctrl+S** 保存 · **Ctrl+E** 导出 Markdown · **F5** 演示模式 · **Ctrl+Z / Ctrl+Y** 画布撤销/重做。
-- 右上角齿轮打开「偏好设置」，可查看当前版本号（`v2.5.0`）、一键同步开始菜单与桌面快捷方式、配置导出目录、本机联系人邮箱（存储在本机偏好设置中）、是否在文末 `## 联系作者` 署名，以及亚克力毛玻璃与过渡动画开关（同时遵循 Windows 辅助功能设置）。
+- 右上角齿轮打开「偏好设置」，可查看当前版本号（`v2.5.1`）、同步桌面快捷方式、配置导出目录、本机联系人邮箱（存储在本机偏好设置中）、是否在文末 `## 联系作者` 署名，以及亚克力毛玻璃与过渡动画开关（同时遵循 Windows 辅助功能设置）。
 - **动态图标与系统托盘**　桌面快捷方式、开始菜单、Windows 任务栏、右下角系统托盘状态栏、窗口标题栏、应用底部状态栏、首页树根与演示模式共用同源 `J>` 品牌标志。系统托盘通知全部通过后台串行队列执行。
 
-默认项目库为便携版的 `%LOCALAPPDATA%\JerryWorkstation\projects.sqlite3` 或 MSIX 的 `%LOCALAPPDATA%\Packages\<包系列名称>\LocalState\projects.sqlite3`。导出默认写入 Windows 文档下的 `Jerry Workstation`。分享文件前检查文末是否附带邮箱。
+默认数据目录为 `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr2\LocalState`。升级或卸载前请退出应用并备份整个目录。旧普通版用户请参阅[数据迁移说明](docs/guides/MSIX.md#中文安装说明)，避免覆盖已有项目。导出默认写入 Windows 文档下的 `Jerry Workstation`。分享文件前检查文末是否附带邮箱。
 
 ## 项目结构
 
@@ -56,7 +54,8 @@ JerryWorkstation/
 │   ├── v2.2.0/               # 历史归档版本
 │   ├── v2.3.0/               # 历史归档版本
 │   ├── v2.4.0/               # 历史归档版本
-│   └── v2.5.0/               # 当前最新版（installer / portable / source）
+│   ├── v2.5.0/               # 历史归档版本
+│   └── v2.5.1/               # 当前最新版（installer / source）
 ├── docs/                     # 分层文档中心（详见 docs/README.md）
 │   ├── guides/               # Knowledge.md、MSIX.md、Performance.md
 │   ├── examples/             # Professional-CustomGroups.md（自定义分组示例）与 Professional-AB.md
@@ -67,7 +66,7 @@ JerryWorkstation/
 ├── tests/                    # 4 个独立测试项目（Core / Storage / Studio / Knowledge）
 ├── packaging/                # MSIX 清单模板
 ├── tools/                    # Release.ps1 一键发布、MSIX 签名校验、渲染基准与图标脚本
-├── version.json              # 版本配置（2.5.0 / 2.5.0.0）
+├── version.json              # 版本配置（2.5.1 / 2.5.1.0）
 ├── Directory.Build.props     # 统一注入 .NET 程序集版本号
 ├── PLAN.md                   # 全阶段研发与验收进度总表
 └── artifacts/                # （.gitignore）本地临时发布缓存
@@ -85,11 +84,11 @@ dotnet run --project tests/JerryWorkstation.Storage.Tests -c Release --no-build
 dotnet run --project tests/JerryWorkstation.Studio.Tests -c Release --no-build
 dotnet run --project tests/JerryWorkstation.Knowledge.Tests -c Release --no-build -- --live
 
-# 一键完成版本同步、测试、x64 发布、MSIX 签名校验、便携与源码归档及 LATEST.md 刷新
+# 一键完成版本同步、测试、x64 发布、MSIX 签名校验、源码归档及 LATEST.md 刷新
 pwsh -NoProfile -File .\tools\Release.ps1
 
-# 升级发布新版本（例如 2.5.0）
-pwsh -NoProfile -File .\tools\Release.ps1 -Version 2.5.0
+# 升级发布新版本（例如 2.5.1）
+pwsh -NoProfile -File .\tools\Release.ps1 -Version 2.5.1
 
 # 实机 30 次跨页切换渲染与 CPU/GPU 基准采样
 pwsh -NoProfile -File .\tools\Test-Rendering.ps1
