@@ -9,7 +9,8 @@ namespace JerryWorkstation.App.Pages;
 
 internal sealed class DesignerPage : StudioPage
 {
-    private readonly ArchitectureView _diagram = new();
+    private readonly ArchitectureView _diagram;
+    internal CanvasHistory History => _diagram.History;
     private readonly TextBlock _groupChipLabel;
     private readonly TextBlock _stats = Single("", 12, Muted);
     private readonly TextBlock _emptyTitle = Txt("", 18, White, true);
@@ -19,28 +20,36 @@ internal sealed class DesignerPage : StudioPage
     private string? _lastGroupId;
     private Guid? _lastProjectId;
 
-    public DesignerPage(MainWindow shell) : base(shell)
+    public DesignerPage(MainWindow shell, CanvasHistory? history = null) : base(shell)
     {
+        _diagram = history == null ? new() : new(history);
+        if (history != null)
+        {
+            _lastGroupId = ActiveGroup.Id;
+            _lastProjectId = Shell.Plan.Id;
+        }
         var groupChip = Chip("", Aqua);
+        groupChip.MaxWidth = 136;
         _groupChipLabel = (TextBlock)groupChip.Child;
 
         var top = Columns(10,
-            (-1, Row(10, Txt("架构画布", 20, White, true), groupChip, _stats)),
-            (0, CompactAction("添加组件", () => Goto(Section.Library), "\uE710")),
-            (0, CompactAction("部署拓扑", () => Goto(Section.Topology), "\uE753", true)));
+            (-1, Columns(9, (0, Txt(Loc.Pick("架构画布", "Canvas"), 20, White, true)), (0, groupChip), (-1, _stats))),
+            (0, CompactAction(Loc.Pick("预制效果", "Preview"), Shell.PreviewPresets, "\uE8BD")),
+            (0, CompactAction(Loc.Pick("添加组件", "Add"), () => Goto(Section.Library), "\uE710")),
+            (0, CompactAction(Loc.Pick("部署拓扑", "Topology"), () => Goto(Section.Topology), "\uE753", true)));
 
         _diagram.Inspect += id => Shell.Inspect(id);
         _diagram.RemoveRequested += id => Shell.Remove(id);
         _diagram.Changed += updated =>
         {
             _displayed = updated;
-            Shell.ChangeBoard(updated, "架构已调整", false);
+            Shell.ChangeBoard(updated, Loc.Pick("架构已调整", "Architecture updated"), false);
             UpdateStats(updated);
         };
 
         var emptyStack = Stack(14, Icon("Architecture", 44), _emptyTitle,
-            Txt("在右侧全局购物车或组件库中加入技术后，即可在画布中拖动组件、连接依赖。", 13, Muted),
-            CompactAction("打开技术选型", () => Goto(Section.Library), "\uE710", true));
+            Txt(Loc.Pick("在右侧全局购物车或组件库中加入技术后，即可在画布中拖动组件、连接依赖。", "Add components from Catalog, then drag nodes and draw links."), 13, Muted),
+            CompactAction(Loc.Pick("打开技术选型", "Open catalog"), () => Goto(Section.Library), "\uE710", true));
         emptyStack.MaxWidth = 420;
         foreach (FrameworkElement item in emptyStack.Children) item.HorizontalAlignment = HorizontalAlignment.Center;
         emptyStack.HorizontalAlignment = HorizontalAlignment.Center;
@@ -73,7 +82,7 @@ internal sealed class DesignerPage : StudioPage
     }
 
     private void UpdateStats(DesignBoard board) =>
-        _stats.Text = $"{board.Nodes.Length} 个组件 · {board.Edges.Length} 条连线";
+        _stats.Text = (Loc.English ? $"{board.Nodes.Length} nodes · {board.Edges.Length} links" : $"{board.Nodes.Length} 个组件 · {board.Edges.Length} 条连线");
 
     internal void ResetHistory()
     {
@@ -87,7 +96,7 @@ internal sealed class DesignerPage : StudioPage
     {
         _groupChipLabel.Text = GroupName;
         UpdateStats(Board);
-        _emptyTitle.Text = $"{GroupName} 还没有组件";
+        _emptyTitle.Text = (Loc.English ? $"{GroupName} is empty" : $"{GroupName} 还没有组件");
 
         bool groupSwitched = _lastGroupId is not null && _lastGroupId != ActiveGroup.Id;
         if (_lastGroupId != ActiveGroup.Id || _lastProjectId != Shell.Plan.Id)

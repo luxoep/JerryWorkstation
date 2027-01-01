@@ -53,8 +53,8 @@ internal sealed class DeploymentPage : StudioPage
     {
         _emptyTitle = Txt("", 18, White, true);
         var emptyStack = Stack(14, Icon("Architecture", 44), _emptyTitle,
-            Txt("加入组件后，可在这里分配部署位置并查看各位置间的连线。", 13, Muted),
-            CompactAction("打开技术选型", () => Goto(Section.Library), "\uE710", true));
+            Txt(Loc.Pick("加入组件后，可在这里分配部署位置并查看各位置间的连线。", "Add components to assign locations and see connections between them."), 13, Muted),
+            CompactAction(Loc.Pick("打开技术选型", "Open catalog"), () => Goto(Section.Library), "\uE710", true));
         emptyStack.MaxWidth = 420;
         foreach (FrameworkElement item in emptyStack.Children) item.HorizontalAlignment = HorizontalAlignment.Center;
         emptyStack.HorizontalAlignment = HorizontalAlignment.Center;
@@ -65,29 +65,29 @@ internal sealed class DeploymentPage : StudioPage
         var groupChip = Chip("", Lilac);
         _groupChipLabel = (TextBlock)groupChip.Child;
         var title = Stack(3,
-            Row(10, Txt("部署拓扑", 20, White, true), groupChip),
-            Txt("按部署位置归组，箭头沿用架构画布连线。", 12, Muted));
-        _applyButton = CompactAction("应用建议位置", () =>
+            Row(10, Txt(Loc.Pick("部署拓扑", "Topology"), 20, White, true), groupChip),
+            Txt(Loc.Pick("按部署位置归组，箭头沿用架构画布连线。", "Grouped by location, using links from the canvas."), 12, Muted));
+        _applyButton = CompactAction(Loc.Pick("应用建议位置", "Apply suggestions"), () =>
         {
             var next = Board;
             foreach (var node in _suggested) next = Studio.Assign(next, node.Id, Studio.Info(node.Id).Environment);
-            Shell.ChangeBoard(next, $"已为 {_suggested.Length} 个待分配组件应用建议位置");
+            Shell.ChangeBoard(next, (Loc.English ? $"Assigned {_suggested.Length} components to suggested locations" : $"已为 {_suggested.Length} 个待分配组件应用建议位置"));
         }, "\uE945", true);
         _applyButton.Visibility = Visibility.Collapsed;
-        ToolTipService.SetToolTip(_applyButton, "只填入有建议值的待分配组件，保留已设置的位置");
-        var heading = Columns(10, (-1, title), (0, CompactAction("架构画布", () => Goto(Section.Canvas), "\uE71B")), (0, _applyButton));
+        ToolTipService.SetToolTip(_applyButton, Loc.Pick("只填入有建议值的待分配组件，保留已设置的位置", "Fill unassigned locations only. Keep all manual assignments."));
+        var heading = Columns(10, (-1, title), (0, CompactAction(Loc.Pick("架构画布", "Canvas"), () => Goto(Section.Canvas), "\uE71B")), (0, _applyButton));
 
         var zoneCountChip = CompactChip("", Aqua);
         _zoneCountLabel = (TextBlock)zoneCountChip.Child;
         var acrossCountChip = CompactChip("", Lilac);
         _acrossCountLabel = (TextBlock)acrossCountChip.Child;
-        var graphHeader = Columns(8, (-1, Row(8, Icon("Host", 22), Single("位置关系", 15, White, true))),
+        var graphHeader = Columns(8, (-1, Row(8, Icon("Host", 22), Single(Loc.Pick("位置关系", "Deployment map"), 15, White, true))),
             (0, zoneCountChip), (0, acrossCountChip));
 
         _diagramGrid = Columns(0, (0, _rail), (-1, _zonesStack));
-        _pendingNotice = Txt("虚线表示至少一端尚未分配位置。", 11.5, Amber);
+        _pendingNotice = Txt(Loc.Pick("虚线表示至少一端尚未分配位置。", "Dashed lines have at least one unassigned endpoint."), 11.5, Amber);
         _edgesTitle = Txt("", 12.5, White, true);
-        _edgesEmpty = Txt("暂无连线。可在架构画布中连接组件。", 12, Muted);
+        _edgesEmpty = Txt(Loc.Pick("暂无连线。可在架构画布中连接组件。", "No links yet. Connect components on the canvas."), 12, Muted);
         _mapSection = Stack(10, _diagramGrid, _pendingNotice, Line(), _edgesTitle, _edgesEmpty, _edgesList);
         _map = Scroll(_mapSection);
         _graph = Card(Layout(graphHeader, _map, gap: 10), 14, 16);
@@ -95,8 +95,8 @@ internal sealed class DeploymentPage : StudioPage
         _pendingChip = CompactChip("", Amber);
         _pendingLabel = (TextBlock)_pendingChip.Child;
         var listHeader = Stack(3,
-            Columns(8, (-1, Txt("组件归属", 15, White, true)), (0, _pendingChip)),
-            Txt("点击组件可设置或自定义位置。", 12, Muted));
+            Columns(8, (-1, Txt(Loc.Pick("组件归属", "Components"), 15, White, true)), (0, _pendingChip)),
+            Txt(Loc.Pick("点击组件可设置或自定义位置。", "Select a component to set its location."), 12, Muted));
         _list = Scroll(_rows);
         _panel = Card(Layout(listHeader, _list, gap: 10), 14, 16);
 
@@ -143,7 +143,7 @@ internal sealed class DeploymentPage : StudioPage
         bool groupSwitched = _lastGroupId is not null && _lastGroupId != ActiveGroup.Id;
         if (board.Nodes.Length == 0)
         {
-            _emptyTitle.Text = $"{GroupName} 还没有组件";
+            _emptyTitle.Text = (Loc.English ? $"{GroupName} is empty" : $"{GroupName} 还没有组件");
             _empty.Visibility = Visibility.Visible;
             _workspace.Visibility = Visibility.Collapsed;
             _folded.Clear();
@@ -175,10 +175,10 @@ internal sealed class DeploymentPage : StudioPage
 
         var locations = board.Nodes.ToDictionary(n => n.Id, n => n.Location);
         int count = locations.Values.Where(x => x != Studio.Unassigned).Distinct().Count();
-        _zoneCountLabel.Text = $"{count} 个位置";
+        _zoneCountLabel.Text = (Loc.English ? $"{count} locations" : $"{count} 个位置");
 
         uint pendingColor = remaining.Length == 0 ? ColorOf("Host") : Amber;
-        _pendingLabel.Text = remaining.Length == 0 ? "全部已分配" : $"{remaining.Length} 项待分配";
+        _pendingLabel.Text = remaining.Length == 0 ? Loc.Pick("全部已分配", "All assigned") : (Loc.English ? $"{remaining.Length} pending" : $"{remaining.Length} 项待分配");
         _pendingLabel.Foreground = Brush(pendingColor);
         _pendingChip.Background = Brush(0x1cffffff & (pendingColor | 0xff000000));
 
@@ -214,15 +214,18 @@ internal sealed class DeploymentPage : StudioPage
         var flyout = new Flyout();
         var input = new TextBox
         {
-            Header = "部署位置", PlaceholderText = "输入位置名称，最多 60 个字符", MaxLength = 60,
-            Text = node.Location == Studio.Unassigned ? "" : node.Location, CornerRadius = new(10)
+            Header = Loc.Pick("部署位置", "Deployment location"), PlaceholderText = Loc.Pick("输入位置名称，最多 60 个字符", "Location name (up to 60 characters)"), MaxLength = 60,
+            Text = node.Location == Studio.Unassigned ? "" : Loc.Place(node.Location), CornerRadius = new(10)
         };
         var error = Txt("", 12, 0xFFAF1736);
         error.Visibility = Visibility.Collapsed;
         void Save(string value)
         {
             DesignBoard next;
-            try { next = Studio.Assign(Board, node.Id, value); }
+            // A translated suggestion still identifies the same stored zone.
+            string zone = Board.Nodes.Select(n => n.Location).Append(info.Environment)
+                .FirstOrDefault(z => z != Studio.Unassigned && Loc.Place(z) == value) ?? value;
+            try { next = Studio.Assign(Board, node.Id, zone); }
             catch (ArgumentException ex)
             {
                 error.Text = ex.Message;
@@ -230,9 +233,9 @@ internal sealed class DeploymentPage : StudioPage
                 return;
             }
             flyout.Hide();
-            Shell.ChangeBoard(next, $"{info.Name} 的部署位置已更新");
+            Shell.ChangeBoard(next, (Loc.English ? $"Location updated for {info.Name}" : $"{info.Name} 的部署位置已更新"));
         }
-        var save = CompactAction("应用", () => Save(input.Text), "\uE73E", true);
+        var save = CompactAction(Loc.Pick("应用", "Apply"), () => Save(input.Text), "\uE73E", true);
         save.IsEnabled = input.Text.Length > 0;
         input.TextChanged += (_, _) => save.IsEnabled = !string.IsNullOrWhiteSpace(input.Text);
         input.KeyDown += (_, e) =>
@@ -243,23 +246,23 @@ internal sealed class DeploymentPage : StudioPage
         };
         var fields = Stack(10, Row(9, Mark(info, 26), Txt(info.Name, 15, White, true)), input);
         if (HasSuggestion(info))
-            fields.Children.Add(CompactAction($"采用建议 · {info.Environment}", () => Save(info.Environment), "\uE945"));
+            fields.Children.Add(CompactAction((Loc.English ? $"Use {Loc.Place(info.Environment)}" : $"采用建议 · {Loc.Place(info.Environment)}"), () => Save(info.Environment), "\uE945"));
         var other = Board.Nodes.Select(n => n.Location).Distinct().Where(x => x != node.Location && x != Studio.Unassigned).ToArray();
         if (other.Length > 0)
         {
             var reuse = new ComboBox
             {
-                PlaceholderText = "选择已有位置", ItemsSource = other, CornerRadius = new(10),
+                PlaceholderText = Loc.Pick("选择已有位置", "Choose an existing location"), ItemsSource = other.Select(Loc.Place).ToArray(), CornerRadius = new(10),
                 HorizontalAlignment = HorizontalAlignment.Stretch
             };
-            AutomationProperties.SetName(reuse, "选择已有位置");
+            AutomationProperties.SetName(reuse, Loc.Pick("选择已有位置", "Choose an existing location"));
             reuse.SelectionChanged += (_, _) =>
             {
                 if (reuse.SelectedItem is string location) input.Text = location;
             };
             fields.Children.Add(reuse);
         }
-        var clear = CompactAction("移回待分配", () => Save(Studio.Unassigned));
+        var clear = CompactAction(Loc.Pick("移回待分配", "Clear assignment"), () => Save(Studio.Unassigned));
         clear.IsEnabled = node.Location != Studio.Unassigned;
         fields.Children.Add(error);
         fields.Children.Add(Columns(8, (-1, clear), (0, save)));
@@ -325,8 +328,8 @@ internal sealed class DeploymentPage : StudioPage
 
         _pendingNotice.Visibility = hasDashedRoute ? Visibility.Visible : Visibility.Collapsed;
         var counts = DeploymentRoutes.Count(board.Edges, locations);
-        _acrossCountLabel.Text = $"{counts.CrossZone} 条跨区连线";
-        _edgesTitle.Text = counts.Total == 0 ? "连接明细" : $"连接明细 · {counts.Total}　{counts.Summary}";
+        _acrossCountLabel.Text = (Loc.English ? $"Cross-zone · {counts.CrossZone}" : $"{counts.CrossZone} 条跨区连线");
+        _edgesTitle.Text = counts.Total == 0 ? Loc.Pick("连接明细", "Connections") : (Loc.English ? $"Connections · {counts.Total}  {counts.Summary}" : $"连接明细 · {counts.Total}　{counts.Summary}");
         _edgesEmpty.Visibility = board.Edges.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         _edgesList.Visibility = board.Edges.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
@@ -364,7 +367,7 @@ internal sealed class DeploymentPage : StudioPage
             Node = node;
             Info = Studio.Info(node.Id);
             _location = Single("", 11.5, Amber, true);
-            _suggestion = Single(HasSuggestion(Info) ? $"建议放在 {Info.Environment}" : "", 11, Muted);
+            _suggestion = Single(HasSuggestion(Info) ? (Loc.English ? $"Suggested · {Loc.Place(Info.Environment)}" : $"建议放在 {Loc.Place(Info.Environment)}") : "", 11, Muted);
             var labels = Stack(2, Single(Info.Name, 12.5, White, true), _location, _suggestion);
             Button = new Button
             {
@@ -382,11 +385,11 @@ internal sealed class DeploymentPage : StudioPage
         {
             Node = node;
             bool pending = node.Location == Studio.Unassigned;
-            _location.Text = node.Location;
+            _location.Text = Loc.Place(node.Location);
             _location.Foreground = Brush(pending ? Amber : Aqua);
             _suggestion.Visibility = pending && HasSuggestion(Info) ? Visibility.Visible : Visibility.Collapsed;
-            AutomationProperties.SetName(Button, $"设置 {Info.Name} 的部署位置，当前为{node.Location}");
-            ToolTipService.SetToolTip(Button, $"{Info.Name} · {node.Location}");
+            AutomationProperties.SetName(Button, (Loc.English ? $"Change location of {Info.Name}, currently {Loc.Place(node.Location)}" : $"设置 {Info.Name} 的部署位置，当前为{Loc.Place(node.Location)}"));
+            ToolTipService.SetToolTip(Button, $"{Info.Name} · {Loc.Place(node.Location)}");
         }
     }
 
@@ -412,10 +415,10 @@ internal sealed class DeploymentPage : StudioPage
                 Background = Brush(0x00FFFFFF), BorderThickness = new(0), CornerRadius = new(11),
                 Padding = new(8, 0, 8, 0), Height = 32,
                 Content = Columns(8, (16, Ui.Symbol(pending ? "\uE7BA" : "\uE707", 14, accent)),
-                    (-1, Single(location, 13.5, pending ? Amber : White, true)), (0, _count), (14, _chevron))
+                    (-1, Single(Loc.Place(location), 13.5, pending ? Amber : White, true)), (0, _count), (14, _chevron))
             };
             _header.Click += (_, _) => toggle(_location);
-            ToolTipService.SetToolTip(_header, location);
+            ToolTipService.SetToolTip(_header, Loc.Place(location));
 
             _itemsGrid = new Grid { ColumnSpacing = 6, RowSpacing = 5, Margin = new(3, 0, 3, 3) };
             _itemsGrid.ColumnDefinitions.Add(new());
@@ -438,9 +441,9 @@ internal sealed class DeploymentPage : StudioPage
         public void Update(DesignNode[] nodes, bool folded, Dictionary<string, Button> itemPool,
             List<Grid> activeGrids, Action<string> inspect)
         {
-            _count.Text = $"{nodes.Length} 项";
+            _count.Text = (Loc.English ? $"{nodes.Length} items" : $"{nodes.Length} 项");
             _chevron.Glyph = folded ? "\uE76C" : "\uE70D";
-            AutomationProperties.SetName(_header, (folded ? "展开 " : "折叠 ") + _location);
+            AutomationProperties.SetName(_header, (folded ? Loc.Pick("展开 ", "Expand ") : Loc.Pick("折叠 ", "Collapse ")) + Loc.Place(_location));
 
             double height = 44;
             if (folded)
@@ -467,8 +470,8 @@ internal sealed class DeploymentPage : StudioPage
                             Padding = new(8, 3, 8, 3), Height = 32,
                             Content = Columns(7, (20, Mark(info, 20)), (-1, Single(info.Name, 12, White, true)))
                         };
-                        ToolTipService.SetToolTip(btn, $"{info.Name} · 查看详情");
-                        AutomationProperties.SetName(btn, $"查看 {info.Name} 的详情");
+                        ToolTipService.SetToolTip(btn, (Loc.English ? $"{info.Name} · Details" : $"{info.Name} · 查看详情"));
+                        AutomationProperties.SetName(btn, (Loc.English ? $"View {info.Name} details" : $"查看 {info.Name} 的详情"));
                         btn.Click += (_, _) => inspect(info.Id);
                         itemPool[id] = btn;
                     }
@@ -512,15 +515,15 @@ internal sealed class DeploymentPage : StudioPage
 
         public void Update(DesignEdge edge, string fromLocation, string toLocation)
         {
-            _fromLocation.Text = fromLocation;
+            _fromLocation.Text = Loc.Place(fromLocation);
             _fromLocation.Foreground = Brush(fromLocation == Studio.Unassigned ? Amber : Muted);
-            _toLocation.Text = toLocation;
+            _toLocation.Text = Loc.Place(toLocation);
             _toLocation.Foreground = Brush(toLocation == Studio.Unassigned ? Amber : Muted);
             var state = DeploymentRoutes.Classify(fromLocation, toLocation);
             _state.Text = state.Caption();
             _state.Foreground = Brush(state == RouteState.Pending ? Amber : state == RouteState.CrossZone ? Lilac : Muted);
             _label.Text = edge.Label;
-            ToolTipService.SetToolTip(Root, $"{Studio.EdgeText(edge)}\n{fromLocation} → {toLocation} · {_state.Text}");
+            ToolTipService.SetToolTip(Root, $"{Studio.EdgeText(edge)}\n{Loc.Place(fromLocation)} → {Loc.Place(toLocation)} · {_state.Text}");
         }
     }
 

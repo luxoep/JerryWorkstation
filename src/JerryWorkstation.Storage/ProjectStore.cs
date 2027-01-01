@@ -8,7 +8,7 @@ namespace JerryWorkstation.Storage;
 public sealed record ProjectSummary(Guid Id, string Name, DateTimeOffset UpdatedAt);
 
 public sealed class ProjectConflictException()
-    : InvalidOperationException("项目已被其他操作更新或删除，未覆盖本地记录。请另存副本或重新打开项目。");
+    : InvalidOperationException(Loc.Pick("项目已被其他操作更新或删除，未覆盖本地记录。请另存副本或重新打开项目。", "This project changed or was deleted. Save a copy or reopen it."));
 
 [JsonSerializable(typeof(ProjectPlan))]
 internal partial class ProjectJsonContext : JsonSerializerContext;
@@ -71,7 +71,7 @@ public sealed partial class ProjectStore(string databasePath)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentException.ThrowIfNullOrWhiteSpace(plan.Name);
-        if (plan.Id == Guid.Empty || plan.Revision < 0) throw new InvalidDataException("项目标识或版本无效。");
+        if (plan.Id == Guid.Empty || plan.Revision < 0) throw new InvalidDataException(Loc.Pick("项目标识或版本无效。", "Invalid project ID or revision."));
         // Capture mutable selections before queuing the write. The editor can change immediately.
         return plan.Snapshot();
     }
@@ -88,7 +88,7 @@ public sealed partial class ProjectStore(string databasePath)
     {
         var plan = JsonSerializer.Deserialize(document, ProjectJsonContext.Default.ProjectPlan);
         if (plan is null || plan.Id != id || plan.Choices is null || string.IsNullOrWhiteSpace(plan.Name))
-            throw new InvalidDataException("项目记录不完整，无法加载。");
+            throw new InvalidDataException(Loc.Pick("项目记录不完整，无法加载。", "Incomplete project data."));
         return plan;
     }
 
@@ -131,7 +131,7 @@ public sealed partial class ProjectStore(string databasePath)
     private static SqliteCommand Command(SqliteConnection connection, string script, SqliteTransaction? tx = null)
     {
         using var sql = typeof(ProjectStore).Assembly.GetManifestResourceStream(
-            typeof(ProjectStore), $"Sql.{script}.sql") ?? throw new InvalidOperationException($"找不到数据库脚本 {script}.sql。");
+            typeof(ProjectStore), $"Sql.{script}.sql") ?? throw new InvalidOperationException((Loc.English ? $"Missing database script {script}.sql." : $"找不到数据库脚本 {script}.sql。"));
         using var reader = new StreamReader(sql);
         var command = connection.CreateCommand();
         command.Transaction = tx;

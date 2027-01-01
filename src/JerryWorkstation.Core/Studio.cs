@@ -30,12 +30,12 @@ public sealed record WorkspaceDesign(
     public PlanGroup[] AllGroups() =>
         Groups is { Length: > 0 }
             ? Groups
-            : [new PlanGroup("a", "方案 A", A), new PlanGroup("b", "方案 B", B)];
+            : [new PlanGroup("a", Loc.Pick("方案 A", "Design A"), A), new PlanGroup("b", Loc.Pick("方案 B", "Design B"), B)];
 
     public PlanGroup ActiveGroup() =>
         Groups is { Length: > 0 }
             ? Groups.FirstOrDefault(g => g.Id == ActiveGroupId) ?? Groups[0]
-            : (EditingB ? new PlanGroup("b", "方案 B", B) : new PlanGroup("a", "方案 A", A));
+            : (EditingB ? new PlanGroup("b", Loc.Pick("方案 B", "Design B"), B) : new PlanGroup("a", Loc.Pick("方案 A", "Design A"), A));
 
     public DesignBoard Active() => ActiveGroup().Board;
 
@@ -74,8 +74,8 @@ public sealed record WorkspaceDesign(
     public WorkspaceDesign SelectComparison(string groupId, bool leftSide)
     {
         var (left, right) = Comparison();
-        if (right is null) throw new InvalidOperationException("对比需要两个方案分组。");
-        if (!AllGroups().Any(g => g.Id == groupId)) throw new ArgumentException("找不到对比方案。", nameof(groupId));
+        if (right is null) throw new InvalidOperationException(Loc.Pick("对比需要两个方案分组。", "Choose two groups to compare."));
+        if (!AllGroups().Any(g => g.Id == groupId)) throw new ArgumentException(Loc.Pick("找不到对比方案。", "Comparison group not found."), nameof(groupId));
         if (groupId == (leftSide ? left.Id : right.Id)) return this;
         // Selecting the other column performs a swap, including for old A/B data.
         return this with
@@ -87,7 +87,7 @@ public sealed record WorkspaceDesign(
 
     private WorkspaceDesign FromGroups(PlanGroup[] groups, string activeId)
     {
-        if (groups.Length < 1) throw new InvalidOperationException("至少保留一个方案分组。");
+        if (groups.Length < 1) throw new InvalidOperationException(Loc.Pick("至少保留一个方案分组。", "Keep at least one group."));
         var resolvedActiveId = groups.Any(g => g.Id == activeId) ? activeId : groups[0].Id;
         var design = this with
         {
@@ -106,7 +106,7 @@ public sealed record WorkspaceDesign(
     {
         var trimmed = name?.Trim() ?? "";
         if (trimmed.Length is < 1 or > 30 || trimmed.Any(char.IsControl))
-            throw new ArgumentException("方案名称需为 1 至 30 个字符，且不能含有控制字符。", nameof(name));
+            throw new ArgumentException(Loc.Pick("方案名称需为 1 至 30 个字符，且不能含有控制字符。", "Enter 1–30 characters without control characters."), nameof(name));
         return trimmed;
     }
 
@@ -138,7 +138,7 @@ public sealed record WorkspaceDesign(
         var trimmed = ValidateGroupName(name);
         var groups = AllGroups();
         if (groups.Length >= MaxGroups)
-            throw new InvalidOperationException($"最多支持 {MaxGroups} 个方案分组。请先删除不再使用的分组。");
+            throw new InvalidOperationException((Loc.English ? $"You can have up to {MaxGroups} groups. Remove an unused group first." : $"最多支持 {MaxGroups} 个方案分组。请先删除不再使用的分组。"));
         string id;
         do
         {
@@ -153,14 +153,14 @@ public sealed record WorkspaceDesign(
     {
         var trimmed = ValidateGroupName(newName);
         var groups = AllGroups();
-        var target = FindGroup(id) ?? throw new ArgumentException("找不到指定的方案分组。", nameof(id));
+        var target = FindGroup(id) ?? throw new ArgumentException(Loc.Pick("找不到指定的方案分组。", "Group not found."), nameof(id));
         var next = groups.Select(g => g.Id == target.Id ? g with { Name = trimmed } : g).ToArray();
         return FromGroups(next, ActiveGroup().Id);
     }
 
     public WorkspaceDesign DuplicateGroup(string sourceId, string newName)
     {
-        var source = FindGroup(sourceId) ?? throw new ArgumentException("找不到源方案分组。", nameof(sourceId));
+        var source = FindGroup(sourceId) ?? throw new ArgumentException(Loc.Pick("找不到源方案分组。", "Source group not found."), nameof(sourceId));
         return AppendGroup(newName, source.Board.Snapshot());
     }
 
@@ -168,8 +168,8 @@ public sealed record WorkspaceDesign(
     {
         var groups = AllGroups();
         if (groups.Length <= 1)
-            throw new InvalidOperationException("至少保留一个方案分组。");
-        var target = FindGroup(id) ?? throw new ArgumentException("找不到指定的方案分组。", nameof(id));
+            throw new InvalidOperationException(Loc.Pick("至少保留一个方案分组。", "Keep at least one group."));
+        var target = FindGroup(id) ?? throw new ArgumentException(Loc.Pick("找不到指定的方案分组。", "Group not found."), nameof(id));
         var remaining = groups.Where(g => g.Id != target.Id).ToArray();
         var currentActive = ActiveGroup().Id;
         var nextActive = currentActive == target.Id ? remaining[0].Id : currentActive;
@@ -180,8 +180,8 @@ public sealed record WorkspaceDesign(
     {
         if (sourceId == targetId) return this;
         var groups = AllGroups();
-        var source = FindGroup(sourceId) ?? throw new ArgumentException("找不到源方案分组。", nameof(sourceId));
-        var target = FindGroup(targetId) ?? throw new ArgumentException("找不到目标方案分组。", nameof(targetId));
+        var source = FindGroup(sourceId) ?? throw new ArgumentException(Loc.Pick("找不到源方案分组。", "Source group not found."), nameof(sourceId));
+        var target = FindGroup(targetId) ?? throw new ArgumentException(Loc.Pick("找不到目标方案分组。", "Target group not found."), nameof(targetId));
         if (source.Id == target.Id) return this;
         var next = groups.Select(g => g.Id == target.Id ? g with { Board = source.Board.Snapshot() } : g).ToArray();
         return FromGroups(next, ActiveGroup().Id);
@@ -190,7 +190,7 @@ public sealed record WorkspaceDesign(
     public WorkspaceDesign CopyItemToGroup(string techId, string targetGroupId)
     {
         var groups = AllGroups();
-        var target = FindGroup(targetGroupId) ?? throw new ArgumentException("找不到目标方案分组。", nameof(targetGroupId));
+        var target = FindGroup(targetGroupId) ?? throw new ArgumentException(Loc.Pick("找不到目标方案分组。", "Target group not found."), nameof(targetGroupId));
         if (target.Board.Has(techId)) return this;
         var nextBoard = Studio.Add(target.Board, techId);
         var next = groups.Select(g => g.Id == target.Id ? g with { Board = nextBoard } : g).ToArray();
@@ -202,8 +202,8 @@ public sealed record WorkspaceDesign(
     {
         if (fromGroupId == targetGroupId) return this;
         var groups = AllGroups();
-        var from = FindGroup(fromGroupId) ?? throw new ArgumentException("找不到源方案分组。", nameof(fromGroupId));
-        var target = FindGroup(targetGroupId) ?? throw new ArgumentException("找不到目标方案分组。", nameof(targetGroupId));
+        var from = FindGroup(fromGroupId) ?? throw new ArgumentException(Loc.Pick("找不到源方案分组。", "Source group not found."), nameof(fromGroupId));
+        var target = FindGroup(targetGroupId) ?? throw new ArgumentException(Loc.Pick("找不到目标方案分组。", "Target group not found."), nameof(targetGroupId));
         if (from.Id == target.Id || target.Board.Has(techId)) return this;
         var sourceNode = from.Board.Nodes.FirstOrDefault(n => n.Id == techId);
         if (sourceNode is null) return this;
@@ -234,7 +234,7 @@ public sealed record WorkspaceDesign(
             var other = Groups.First(g => g.Id != active.Id);
             return CopyGroupAcross(active.Id, other.Id);
         }
-        const string suffix = " 副本";
+        string suffix = Loc.Pick(" 副本", " copy");
         var baseName = active.Name.Length + suffix.Length > 30
             ? active.Name[..(30 - suffix.Length)].TrimEnd()
             : active.Name;
@@ -252,11 +252,11 @@ public sealed record WorkspaceDesign(
 public static class Studio
 {
     public const string Unassigned = "待分配";
-    public static ProjectPlan New(string name = "未命名项目") =>
+    public static ProjectPlan New(string? name = null) =>
         new()
         {
-            Name = name,
-            Design = new(DesignBoard.Empty, DesignBoard.Empty, false, [new PlanGroup("g1", "默认方案", DesignBoard.Empty)], "g1")
+            Name = name ?? Loc.Pick("未命名项目", "Untitled project"),
+            Design = new(DesignBoard.Empty, DesignBoard.Empty, false, [new PlanGroup("g1", Loc.Pick("默认方案", "Default"), DesignBoard.Empty)], "g1")
         };
 
     public static ComponentInfo Info(string id)
@@ -266,9 +266,9 @@ public static class Studio
         {
             var prior = Catalog.Options(layer).FirstOrDefault(t => t.Id == id);
             if (prior != null)
-                return new(id, prior.Name, Catalog.Label(layer), "旧方案保留项", "当前知识库未收录，不作为推荐依据。", "", "", layer.ToString(), Unassigned);
+                return new(id, prior.Name, Catalog.Label(layer), Loc.Pick("旧方案保留项", "Legacy component"), Loc.Pick("当前知识库未收录，不作为推荐依据。", "Not in the current catalog. Excluded from suggestions."), "", "", layer.ToString(), Unassigned);
         }
-        throw new InvalidDataException("未知的组件标识。");
+        throw new InvalidDataException(Loc.Pick("未知的组件标识。", "Unknown component ID."));
     }
 
     // Null Design marks a pre-cart document. An empty new cart is intentionally empty.
@@ -286,17 +286,17 @@ public static class Studio
             if (design.Groups is { } groups)
             {
                 if (groups.Length == 0)
-                    throw new InvalidDataException("项目缺少方案分组。");
+                    throw new InvalidDataException(Loc.Pick("项目缺少方案分组。", "Missing project groups."));
                 var groupIds = new HashSet<string>();
                 normalizedGroups = new PlanGroup[groups.Length];
                 for (int i = 0; i < groups.Length; i++)
                 {
                     var g = groups[i];
                     if (g is null || string.IsNullOrWhiteSpace(g.Id) || g.Id.Any(char.IsControl) || !groupIds.Add(g.Id))
-                        throw new InvalidDataException("方案分组标识异常。");
+                        throw new InvalidDataException(Loc.Pick("方案分组标识异常。", "Invalid group ID."));
                     var trimmedName = g.Name?.Trim() ?? "";
                     if (trimmedName.Length is < 1 or > 30 || g.Name!.Any(char.IsControl))
-                        throw new InvalidDataException("方案分组名称异常。");
+                        throw new InvalidDataException(Loc.Pick("方案分组名称异常。", "Invalid group name."));
                     var normBoard = Normalize(g.Board);
                     Check(normBoard);
                     if (!ReferenceEquals(normBoard, g.Board) || trimmedName != g.Name)
@@ -354,20 +354,20 @@ public static class Studio
     private static void Check(DesignBoard board)
     {
         if (board is null || board.Nodes is null || board.Edges is null)
-            throw new InvalidDataException("项目缺少方案结构。");
+            throw new InvalidDataException(Loc.Pick("项目缺少方案结构。", "Missing design data."));
         var ids = new HashSet<string>();
         foreach (var n in board.Nodes)
         {
             if (n is null || !ids.Add(n.Id) || !double.IsFinite(n.X) || !double.IsFinite(n.Y)
                 || n.X < 0 || n.Y < 0 || n.X > 20000 || n.Y > 20000 || string.IsNullOrWhiteSpace(n.Location)
                 || n.Location.Length > 60 || n.Location.Any(char.IsControl))
-                throw new InvalidDataException("节点数据异常。");
+                throw new InvalidDataException(Loc.Pick("节点数据异常。", "Invalid node data."));
             Info(n.Id);
         }
         if (board.Edges.Any(e => e is null || !ids.Contains(e.From) || !ids.Contains(e.To) || e.From == e.To
             || e.Label is null || e.Label.Length > 40 || e.Label.Any(char.IsControl))
             || board.Edges.DistinctBy(e => (e.From, e.To)).Count() != board.Edges.Length)
-            throw new InvalidDataException("项目包含无效连线。");
+            throw new InvalidDataException(Loc.Pick("项目包含无效连线。", "Invalid links."));
     }
 
     private static DesignNode At(string id, int index, string location) =>
@@ -396,7 +396,7 @@ public static class Studio
     public static DesignBoard Assign(DesignBoard board, string id, string location)
     {
         var value = string.IsNullOrWhiteSpace(location) ? Unassigned : location.Trim();
-        if (value.Length > 60 || value.Any(char.IsControl)) throw new ArgumentException("位置名称最多 60 个字符，不能含有控制字符。");
+        if (value.Length > 60 || value.Any(char.IsControl)) throw new ArgumentException(Loc.Pick("位置名称最多 60 个字符，不能含有控制字符。", "Use up to 60 characters without control characters."));
         return board with { Nodes = board.Nodes.Select(n => n.Id == id ? n with { Location = value } : n).ToArray() };
     }
 
@@ -409,7 +409,7 @@ public static class Studio
     {
         var text = string.IsNullOrWhiteSpace(label) ? "" : label.Trim();
         if (text.Length > 40 || text.Any(char.IsControl))
-            throw new ArgumentException("连线标注最多 40 个字符，不能含有控制字符。");
+            throw new ArgumentException(Loc.Pick("连线标注最多 40 个字符，不能含有控制字符。", "Use up to 40 characters without control characters."));
         return text;
     }
 
@@ -433,40 +433,41 @@ public static class Studio
     };
 
     public static string EdgeText(DesignEdge e) =>
-        string.IsNullOrWhiteSpace(e.Label) ? $"{Info(e.From).Name} → {Info(e.To).Name}" : $"{Info(e.From).Name} → {Info(e.To).Name}（{e.Label}）";
+        $"{Info(e.From).Name} → {Info(e.To).Name}" +
+        (string.IsNullOrWhiteSpace(e.Label) ? "" : Loc.English ? $" ({e.Label})" : $"（{e.Label}）");
 
     // These are browsing shortcuts, not an assertion that every requirement is covered.
     public static IEnumerable<(ComponentInfo Info, string Reason)> Candidates(ProjectPlan plan)
     {
         if (plan.Offline && !plan.Mobile)
-            yield return (Knowledge.Get("winui"), "若现场为 Windows 终端，可先核对桌面客户端。离线同步仍需单独设计。");
+            yield return (Knowledge.Get("winui"), Loc.Pick("若现场为 Windows 终端，可先核对桌面客户端。离线同步仍需单独设计。", "Consider a desktop client for Windows devices. Plan offline sync separately."));
         else
-            yield return (Knowledge.Get("react"), plan.Mobile ? "先了解浏览器端业务页面，另行验证手机适配。" : "从浏览器端管理页面与接口联调入手。");
-        yield return (Knowledge.Get("aspnet"), "核对业务查询与更新接口。");
-        if (plan.Realtime) yield return (Knowledge.Get("signalr"), "项目要求实时更新，先核对推送机制。");
-        if (plan.Users > 1) yield return (Knowledge.Get("sqlserver"), "多人修改记录时，先核对事务和并发更新。");
+            yield return (Knowledge.Get("react"), plan.Mobile ? Loc.Pick("先了解浏览器端业务页面，另行验证手机适配。", "Explore web interfaces and test mobile layouts separately.") : Loc.Pick("从浏览器端管理页面与接口联调入手。", "Start with browser-based administration and API integration."));
+        yield return (Knowledge.Get("aspnet"), Loc.Pick("核对业务查询与更新接口。", "Review how the API queries and updates records."));
+        if (plan.Realtime) yield return (Knowledge.Get("signalr"), Loc.Pick("项目要求实时更新，先核对推送机制。", "Check push notifications for live updates."));
+        if (plan.Users > 1) yield return (Knowledge.Get("sqlserver"), Loc.Pick("多人修改记录时，先核对事务和并发更新。", "Check transactions and concurrent writes for shared records."));
         if (plan.Offline || plan.Users == 1)
-            yield return (Knowledge.Get("sqlite"), "查阅本地文件示例。测试示例不能证明离线同步已实现。");
+            yield return (Knowledge.Get("sqlite"), Loc.Pick("查阅本地文件示例。测试示例不能证明离线同步已实现。", "Review the local file example. Offline sync requires separate testing."));
         yield return plan.WindowsServer
-            ? (Knowledge.Get("iis"), "已有 Windows Server，可检查 IIS 站点部署步骤。")
-            : (Knowledge.Get("docker"), "未指定 Windows 服务器，可评估镜像部署环境。");
+            ? (Knowledge.Get("iis"), Loc.Pick("已有 Windows Server，可检查 IIS 站点部署步骤。", "Review IIS deployment on your Windows Server."))
+            : (Knowledge.Get("docker"), Loc.Pick("未指定 Windows 服务器，可评估镜像部署环境。", "Consider container deployment if the host OS is undecided."));
     }
 
     public static IEnumerable<string> Review(DesignBoard board, ProjectPlan plan)
     {
-        if (board.Nodes.Length == 0) { yield return "购物车为空"; yield break; }
+        if (board.Nodes.Length == 0) { yield return Loc.Pick("购物车为空", "Cart is empty"); yield break; }
         int unassigned = board.Nodes.Count(n => n.Location == Unassigned);
-        if (unassigned > 0) yield return $"{unassigned} 项待分配部署位置";
+        if (unassigned > 0) yield return (Loc.English ? $"Unassigned components · {unassigned}" : $"{unassigned} 项待分配部署位置");
         if (board.Nodes.Length > 1)
         {
             int isolated = board.Nodes.Count(n => !board.Edges.Any(e => e.From == n.Id || e.To == n.Id));
-            if (isolated > 0) yield return $"{isolated} 项尚未连线";
+            if (isolated > 0) yield return (Loc.English ? $"Unconnected components · {isolated}" : $"{isolated} 项尚未连线");
         }
-        if (plan.Mobile && board.Has("winui")) yield return "已要求手机访问，请核实是否另有手机入口。";
-        if (!plan.WindowsServer && board.Has("iis")) yield return "已选择 IIS，请核实 Windows 宿主。";
-        if (plan.Offline) yield return "已要求离线操作，请确认暂存、同步和冲突处理。";
-        if (plan.Realtime) yield return "已要求实时更新，请确认断开和重连行为。";
-        if (board.Nodes.Any(n => !Knowledge.TryGet(n.Id, out _))) yield return "有旧组件缺少对应笔记，请手动确认。";
+        if (plan.Mobile && board.Has("winui")) yield return Loc.Pick("已要求手机访问，请核实是否另有手机入口。", "Verify a separate mobile entry point for the Windows client.");
+        if (!plan.WindowsServer && board.Has("iis")) yield return Loc.Pick("已选择 IIS，请核实 Windows 宿主。", "Confirm a Windows host for IIS.");
+        if (plan.Offline) yield return Loc.Pick("已要求离线操作，请确认暂存、同步和冲突处理。", "Plan local storage, sync and conflict handling for offline access.");
+        if (plan.Realtime) yield return Loc.Pick("已要求实时更新，请确认断开和重连行为。", "Test disconnects and reconnection for live updates.");
+        if (board.Nodes.Any(n => !Knowledge.TryGet(n.Id, out _))) yield return Loc.Pick("有旧组件缺少对应笔记，请手动确认。", "Review legacy components without source articles.");
     }
 }
 

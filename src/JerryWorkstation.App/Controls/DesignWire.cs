@@ -76,7 +76,7 @@ internal sealed class DesignWire
     public void UpdateEdge(DesignEdge edge, string tooltip)
     {
         Edge = edge;
-        ToolTipService.SetToolTip(_hit, $"{tooltip}\n点击可编辑标注或删除连线");
+        ToolTipService.SetToolTip(_hit, (Loc.English ? $"{tooltip}\nClick to edit the label or remove this link" : $"{tooltip}\n点击可编辑标注或删除连线"));
         if (string.IsNullOrWhiteSpace(edge.Label))
         {
             _badgeText.Text = string.Empty;

@@ -6,7 +6,7 @@ public static class MarkdownExporter
 {
     public static string Render(ProjectPlan plan, string? email = null)
     {
-        if (plan.Design != null) return DesignReport.Render(plan, email);
+        if (plan.Design != null || Loc.English) return DesignReport.Render(Studio.Upgrade(plan), email);
         var layers = Enum.GetValues<Layer>();
         var selected = layers.ToDictionary(layer => layer, layer => Advisor.Selected(plan, layer));
         var findings = Advisor.Evaluate(plan);
@@ -82,7 +82,7 @@ public static class MarkdownExporter
     internal static string Finish(StringBuilder doc, string? email)
     {
         if (!string.IsNullOrWhiteSpace(email))
-            doc.AppendLine().AppendLine("## 联系作者").AppendLine().AppendLine(Escape(email));
+            doc.AppendLine().AppendLine(Loc.Pick("## 联系作者", "## Contact the author")).AppendLine().AppendLine(Escape(email));
         return doc.ToString();
     }
 
@@ -157,6 +157,6 @@ public static class MarkdownExporter
             stem.Append(invalid ? "_" : rune.ToString());
         }
         var value = stem.ToString().Trim(' ', '.');
-        return "技术选型方案 - " + (value.Length == 0 ? "未命名项目" : value);
+        return Loc.Pick("技术选型方案 - ", "Technology selection - ") + (value.Length == 0 ? Loc.Pick("未命名项目", "Untitled project") : value);
     }
 }

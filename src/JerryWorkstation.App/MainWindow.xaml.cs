@@ -27,7 +27,7 @@ public sealed partial class MainWindow : Window
     private bool _dirty, _busy, _closing, _ready, _stored;
     private readonly Dictionary<Section, StudioPage> _pages = new();
     private readonly List<(Button Button, FontIcon Icon, TextBlock Text)> _tabs = [];
-    private readonly GlobalCartPane _globalCart;
+    private GlobalCartPane _globalCart;
     private Section _section;
     private Section? _lastActiveTab, _exitingSection;
     private DesktopAcrylicBackdrop? _backdrop;
@@ -111,6 +111,7 @@ public sealed partial class MainWindow : Window
                 ((HomePage)current).SetMotion();
         };
         BuildDock();
+        TranslateShell();
         _globalCart = new GlobalCartPane(this);
         _globalCart.HorizontalAlignment = HorizontalAlignment.Left;
         GlobalCartHost.Children.Add(_globalCart);
@@ -222,12 +223,14 @@ public sealed partial class MainWindow : Window
         Root.KeyboardAccelerators.Add(accelerator);
     }
 
+    private static (string Title, string Glyph)[] Tabs() => [
+        (Loc.Pick("首页", "Home"), "\uE80F"), (Loc.Pick("技术选型", "Catalog"), "\uE71D"),
+        (Loc.Pick("架构画布", "Canvas"), "\uE71B"), (Loc.Pick("方案对比", "Compare"), "\uE8AB"),
+        (Loc.Pick("部署拓扑", "Topology"), "\uE753") ];
+
     private void BuildDock()
     {
-        (string title, string glyph)[] entries = [
-            ("首页", "\uE80F"), ("技术选型", "\uE71D"),
-            ("架构画布", "\uE71B"), ("方案对比", "\uE8AB"), ("部署拓扑", "\uE753") ];
-        foreach (var (title, glyph) in entries)
+        foreach (var (title, glyph) in Tabs())
         {
             int index = _tabs.Count;
             Nav.ColumnDefinitions.Add(new ColumnDefinition());
@@ -364,7 +367,7 @@ public sealed partial class MainWindow : Window
         bool narrow = w < 1210;
         bool compactDock = w < 1040;
         DockRow.Margin = new Thickness(narrow ? 14 : 18, 0, narrow ? 14 : 18, 0);
-        ExportText.Text = narrow ? "导出" : "导出 Markdown";
+        ExportText.Text = narrow ? Loc.Pick("导出", "Export") : Loc.Pick("导出 Markdown", "Export Markdown");
         ProjectTitle.MaxWidth = narrow ? 120 : 200;
         foreach (var tab in _tabs) tab.Icon.Visibility = compactDock ? Visibility.Collapsed : Visibility.Visible;
         _globalCart.SetCompact(narrow);
@@ -440,7 +443,7 @@ public sealed partial class MainWindow : Window
         var tint = Visuals.Brush(_cartOpen ? 0xff096adeu : White);
         CartToggleIcon.Foreground = tint;
         CartToggleText.Foreground = tint;
-        AutomationProperties.SetItemStatus(CartToggle, _cartOpen ? "已展开" : "已收起");
+        AutomationProperties.SetItemStatus(CartToggle, _cartOpen ? Loc.Pick("已展开", "Expanded") : Loc.Pick("已收起", "Collapsed"));
 
         if (!animate || !Visuals.Enabled)
         {
@@ -595,13 +598,14 @@ public sealed partial class MainWindow : Window
         {
             next = section switch
             {
-                Section.Home => new HomePage(this),
-                Section.Library => new LibraryPage(this),
-                Section.Canvas => new DesignerPage(this),
+                Section.Home => new HomePage(this, _treeState),
+                Section.Library => new LibraryPage(this, _catalogState),
+                Section.Canvas => new DesignerPage(this, _canvasHistory),
                 Section.Compare => new ComparisonPage(this),
                 _ => new DeploymentPage(this)
             };
             _pages[section] = next;
+            if (next is DesignerPage designer) _canvasHistory = designer.History;
             Workspace.Children.Add(next);
         }
         next.Visibility = Visibility.Visible;
@@ -612,7 +616,7 @@ public sealed partial class MainWindow : Window
         {
             _lastActiveTab = section;
             for (int i = 0; i < _tabs.Count; i++)
-                AutomationProperties.SetItemStatus(_tabs[i].Button, i == (int)section ? "当前页" : "");
+                AutomationProperties.SetItemStatus(_tabs[i].Button, i == (int)section ? Loc.Pick("当前页", "Current page") : "");
             SyncTabForegrounds();
         }
         UpdateIndicator(section, switching && !instant);
@@ -640,7 +644,12 @@ public sealed partial class MainWindow : Window
         DockRow.IsHitTestVisible = Toolbar.IsHitTestVisible = false;
         string? error = null;
         try { _settings = await Preferences.LoadAsync(); }
-        catch (Exception ex) { error = "无法读取偏好设置。" + ex.Message; }
+        catch (Exception ex) { error = Loc.Pick("无法读取偏好设置。", "Could not read preferences. ") + ex.Message; }
+        if (_settings.Language == Loc.EnglishUS)
+        {
+            ApplyLanguage(_settings.Language);
+            _plan = Studio.New();
+        }
         ApplyAppearance();
         Visuals.System.AdvancedEffectsEnabledChanged += EffectsChanged;
         Visuals.System.AnimationsEnabledChanged += EffectsChanged;
@@ -657,7 +666,7 @@ public sealed partial class MainWindow : Window
             if (projects.Count > 0 && await _store.LoadAsync(projects[0].Id) is { } plan)
                 recent = Studio.Upgrade(plan);
         }
-        catch (Exception ex) { error = "本地项目加载失败，仍可编辑并导出。" + ex.Message; }
+        catch (Exception ex) { error = Loc.Pick("本地项目加载失败，仍可编辑并导出。", "Could not load local projects. Editing and export are still available. ") + ex.Message; }
         _ready = true;
         DockRow.IsHitTestVisible = Toolbar.IsHitTestVisible = true;
         if (!_isBenchmark) ShortcutService.EnsureOnNormalStartup();
@@ -669,7 +678,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 #endif
-        if (error is not null) await Notice("请检查本地存储", error);
+        if (error is not null) await Notice(Loc.Pick("请检查本地存储", "Check local storage"), error);
         if (_isBenchmark) await RunBenchmarkAsync();
         else await CheckRecoveryAsync();
     }
@@ -719,8 +728,9 @@ public sealed partial class MainWindow : Window
         _stored = stored;
         _dirty = false;
         if (_pages.TryGetValue(_section, out var current)) current.Deactivate();
+        _canvasHistory?.Clear();
         if (_pages.TryGetValue(Section.Canvas, out var canvas)) ((DesignerPage)canvas).ResetHistory();
-        SetStatus(stored ? "已从本机载入" : "新项目 · 尚未保存");
+        SetStatus(stored ? Loc.Pick("已从本机载入", "Loaded from this PC") : Loc.Pick("新项目 · 尚未保存", "New project · Unsaved"));
         Go(Section.Home, true);
         if (_ready)
         {
@@ -731,7 +741,7 @@ public sealed partial class MainWindow : Window
 
     private void SetStatus(string message)
     {
-        StatusText.Text = _dirty ? message + "   ·   未保存" : message;
+        StatusText.Text = _dirty ? message + Loc.Pick("   ·   未保存", "   ·   Unsaved") : message;
         SyncBrandVisuals();
         if (_lastProjectTitle != _plan.Name)
         {
@@ -741,13 +751,13 @@ public sealed partial class MainWindow : Window
         var active = Design.ActiveGroup();
         int activeCount = active.Board.Nodes.Length;
         int total = Design.TotalComponents();
-        string footerText = $"当前分组：{active.Name} ({activeCount})   ·   总计 {total} 项";
+        string footerText = (Loc.English ? $"{active.Name} ({activeCount})   ·   {total} items total" : $"当前分组：{active.Name} ({activeCount})   ·   总计 {total} 项");
         if (_lastFooterText != footerText)
         {
             _lastFooterText = footerText;
             FooterCount.Text = footerText;
         }
-        string cartText = total == 0 ? "购物车" : $"购物车 {total}";
+        string cartText = total == 0 ? Loc.Pick("购物车", "Cart") : (Loc.English ? $"Cart {total}" : $"购物车 {total}");
         if (_lastCartText != cartText)
         {
             _lastCartText = cartText;

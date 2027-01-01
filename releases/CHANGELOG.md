@@ -1,5 +1,13 @@
 # Jerry Workstation changelog
 
+## v2.5.2.1 · Professional preview
+
+[Preview downloads](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2.1) · [Release notes](RELEASE-v2.5.2.1.md) · [Guide](../docs/guides/StackPreview.md)
+
+The preview adds a saved English or Simplified Chinese preference, bilingual search across eight categories, and editable architecture previews for the selected stack. The stable release remains v2.5.2.
+
+体验版支持中英文切换、八类技术检索和可编辑的预制架构。确认后才创建分组，保留原方案。正式版仍为 v2.5.2。
+
 ## v2.5.2 · Professional for Windows 11 x64
 
 [Signed MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.msix) · [Public certificate](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer) · [Installation guide](../docs/guides/MSIX.md) · [Release notes](RELEASE-v2.5.2.md)

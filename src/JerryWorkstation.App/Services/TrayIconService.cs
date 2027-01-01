@@ -1,3 +1,4 @@
+using JerryWorkstation.Core;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using JerryWorkstation.App.Controls;
@@ -150,12 +151,12 @@ internal sealed class TrayIconService : IDisposable
     {
         if (_disposed) return;
 
-        string safeProject = string.IsNullOrWhiteSpace(projectName) ? "工作台" : projectName.Trim();
+        string safeProject = string.IsNullOrWhiteSpace(projectName) ? Loc.Pick("工作台", "Workstation") : projectName.Trim();
         string stateLabel = state switch
         {
-            BrandState.Presenting => "演示中",
-            BrandState.Dirty => "未保存",
-            _ => "已就绪"
+            BrandState.Presenting => Loc.Pick("演示中", "Presenting"),
+            BrandState.Dirty => Loc.Pick("未保存", "Unsaved"),
+            _ => Loc.Pick("已就绪", "Ready")
         };
         string rawTip = $"Jerry Workstation v{MainWindow.AppVersion} · {safeProject}（{stateLabel}）";
         string nextTip = rawTip.Length > 127 ? rawTip[..127] : rawTip;
@@ -357,12 +358,12 @@ internal sealed class TrayIconService : IDisposable
         uint cmd = 0;
         try
         {
-            _ = AppendMenuW(menu, MF_STRING, CmdRestore, "打开 Jerry Workstation");
-            _ = AppendMenuW(menu, MF_STRING, CmdPresentation, "进入演示模式 (F5)");
+            _ = AppendMenuW(menu, MF_STRING, CmdRestore, Loc.Pick("打开 Jerry Workstation", "Open Jerry Workstation"));
+            _ = AppendMenuW(menu, MF_STRING, CmdPresentation, Loc.Pick("进入演示模式 (F5)", "Present (F5)"));
             if (ShortcutService.IsPackaged)
-                _ = AppendMenuW(menu, MF_STRING, CmdSyncShortcuts, "创建或修复桌面快捷方式");
+                _ = AppendMenuW(menu, MF_STRING, CmdSyncShortcuts, Loc.Pick("创建或修复桌面快捷方式", "Create or repair desktop shortcut"));
             _ = AppendMenuW(menu, MF_SEPARATOR, 0, null);
-            _ = AppendMenuW(menu, MF_STRING, CmdExit, "退出");
+            _ = AppendMenuW(menu, MF_STRING, CmdExit, Loc.Pick("退出", "Exit"));
 
             _ = GetCursorPos(out var pt);
             _ = SetForegroundWindow(_hwnd);

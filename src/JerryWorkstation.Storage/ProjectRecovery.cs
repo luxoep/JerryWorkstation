@@ -57,7 +57,7 @@ public sealed partial class ProjectStore
         command.Parameters.AddWithValue("$time", DateTimeOffset.UtcNow.UtcTicks);
         command.Parameters.AddWithValue("$document", document);
         command.Parameters.AddWithValue("$hash", Digest(document));
-        if (command.ExecuteNonQuery() != 1) throw new IOException("未能写入项目恢复副本。");
+        if (command.ExecuteNonQuery() != 1) throw new IOException(Loc.Pick("未能写入项目恢复副本。", "Could not save a recovery copy."));
     }
 
     public Task<IReadOnlyList<RecoveryEntry>> ListRecoveryAsync() =>
@@ -81,12 +81,12 @@ public sealed partial class ProjectStore
             using var command = Command(connection, "ReadRecovery");
             command.Parameters.AddWithValue("$id", entryId.ToString("D"));
             using var reader = command.ExecuteReader();
-            if (!reader.Read()) throw new InvalidDataException("恢复记录已变更，请刷新列表。");
+            if (!reader.Read()) throw new InvalidDataException(Loc.Pick("恢复记录已变更，请刷新列表。", "Recovery records changed. Refresh the list."));
             var document = reader.GetString(2);
             if (!Digest(document).AsSpan().SequenceEqual((byte[])reader[3]))
-                throw new InvalidDataException("恢复记录未通过完整性校验，原项目未更改。");
+                throw new InvalidDataException(Loc.Pick("恢复记录未通过完整性校验，原项目未更改。", "Integrity check failed. The original project is intact."));
             var plan = Decode(reader.GetGuid(0), document);
-            if (plan.Name != reader.GetString(1)) throw new InvalidDataException("恢复记录的项目名称不匹配。");
+            if (plan.Name != reader.GetString(1)) throw new InvalidDataException(Loc.Pick("恢复记录的项目名称不匹配。", "Recovery project names do not match."));
             // Validation and legacy upgrades happen before the caller can replace the live editor.
             return Studio.Upgrade(plan) with { Id = Guid.NewGuid(), Revision = 0 };
         });

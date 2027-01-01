@@ -139,7 +139,7 @@ internal static class Ui
             Visibility = info.Url.Length == 0 ? Visibility.Collapsed : Visibility.Visible
         };
         if (info.Url.Length > 0) link.NavigateUri = new Uri(info.Url);
-        AutomationProperties.SetName(link, "查看原文 " + info.ArticleTitle);
+        AutomationProperties.SetName(link, Loc.Pick("查看原文 ", "Read original · ") + info.ArticleTitle);
         return link;
     }
     public static Brush Glass(bool clear, bool light = false) =>

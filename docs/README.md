@@ -4,6 +4,7 @@
 
 | I want to… | Start here |
 | --- | --- |
+| Try the development preview | [Language, categories and stack previews](guides/StackPreview.md) |
 | Install or update Jerry Workstation | [Signed MSIX installation and upgrades](guides/MSIX.md) |
 | Download the public certificate | [Release CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer) · [Repository CER](https://github.com/luxoep/JerryWorkstation/raw/refs/heads/main/packaging/JerryWorkstation-Professional.cer) |
 | Recover an interrupted edit | [Drafts and saved versions](guides/MSIX.md#recover-a-project) |
@@ -15,7 +16,7 @@
 | Inspect performance data | [Measurement method](guides/Performance.md) · [Raw JSON](measurements/) |
 | Review previous versions | [Changelog](../releases/CHANGELOG.md) · [Original guide](archive/README-v1.md) |
 
-The application, article collection, sample reports and historical records use Simplified Chinese. The installation guide is bilingual.
+The preview supports English and Simplified Chinese. The stable app, article collection, sample reports and historical records use Simplified Chinese. The installation guide is bilingual.
 
 ---
 
@@ -26,6 +27,8 @@ The application, article collection, sample reports and historical records use S
 > [签名 MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.msix) · [公钥证书 CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer) · [仓库证书](https://github.com/luxoep/JerryWorkstation/raw/refs/heads/main/packaging/JerryWorkstation-Professional.cer) · [校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/SHA256SUMS.txt) · [全部附件](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2) · [恢复项目](guides/MSIX.md#恢复项目)
 
 ## 目录总览
+
+[v2.5.2.1 体验版](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2.1)的语言设置、分类与预制示例见[双语选型和预制效果](guides/StackPreview.md#双语选型和预制效果)。
 
 | 目录 / 文件 | 状态 | 说明 |
 | --- | --- | --- |

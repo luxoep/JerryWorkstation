@@ -1,6 +1,8 @@
 # Install Jerry Workstation on Windows
 
-**Professional 2.5.2** · Windows 11 x64 · [Download files](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2) · [中文安装说明](#中文安装说明)
+**Professional 2.5.2 stable** · Windows 11 x64 · [Download files](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2) · [中文安装说明](#中文安装说明)
+
+For the [bilingual preview](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2.1), use the **2.5.2.1** MSIX, CER and checksums from that release together. The steps below use the stable **2.5.2.0** filenames. Both packages share the same app identity, storage and signer. Back up your projects before upgrading. [Preview guide](StackPreview.md)
 
 Install or update Jerry Workstation with the signed MSIX. Version 2.5.2 keeps the package identity and signing certificate used in 2.5.1 and 2.5.0.
 
@@ -75,6 +77,8 @@ The verification script reads the package and certificate without installing the
 ---
 
 ## 中文安装说明
+
+安装[双语体验版](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2.1)时，请使用同一预发布页的 **2.5.2.1** 安装包、证书和校验清单。下文以正式版 **2.5.2.0** 为例。两者共用包身份、数据目录和签名者。请先[备份数据](#备份数据)，再升级并核对版本号。
 
 下载[签名 MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.msix) 和[发布页公钥证书 CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer)，按[校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/SHA256SUMS.txt)核对两个文件。也可使用[仓库中的同一证书](https://github.com/luxoep/JerryWorkstation/raw/refs/heads/main/packaging/JerryWorkstation-Professional.cer)，两份证书仅文件名不同，任选其一。v2.5.2 沿用 v2.5.1 和 v2.5.0 的包身份及签名证书。
 

@@ -16,15 +16,15 @@ public static class Delivery
                 return [design.ActiveGroup().Id];
             case DeliveryScope.Comparison:
                 var (left, right) = design.Comparison();
-                if (right is null) throw new InvalidOperationException("对比交付需要两个方案分组。");
+                if (right is null) throw new InvalidOperationException(Loc.Pick("对比交付需要两个方案分组。", "Choose two groups to compare."));
                 return [left.Id, right.Id];
             case DeliveryScope.Custom:
                 var ids = groupIds?.ToArray() ?? [];
-                if (ids.Length == 0) throw new ArgumentException("请至少选择一个方案分组。", nameof(groupIds));
+                if (ids.Length == 0) throw new ArgumentException(Loc.Pick("请至少选择一个方案分组。", "Choose at least one group."), nameof(groupIds));
                 // FindGroup also accepts legacy aliases. Delivery must match only the explicit, visible IDs.
                 var available = design.AllGroups().Select(g => g.Id).ToHashSet(StringComparer.Ordinal);
                 if (ids.Any(id => !available.Remove(id)))
-                    throw new ArgumentException("选中的方案分组重复或已不存在，请重新选择。", nameof(groupIds));
+                    throw new ArgumentException(Loc.Pick("选中的方案分组重复或已不存在，请重新选择。", "Invalid or duplicate group. Choose again."), nameof(groupIds));
                 return ids;
             case DeliveryScope.All:
                 return design.AllGroups().Select(g => g.Id).ToArray();

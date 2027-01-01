@@ -12,19 +12,20 @@ internal sealed class LibraryPage : StudioPage
 {
     private readonly TextBox _search = new()
     {
-        PlaceholderText = "搜索技术、适用方向或笔记…",
+        PlaceholderText = Loc.Pick("搜索技术、适用方向或笔记…", "Search technologies or notes…"),
         CornerRadius = new(15),
         Padding = new(12, 6, 10, 6),
         FontSize = 12.5,
         VerticalAlignment = VerticalAlignment.Center
     };
+    private readonly Grid _filters = new() { ColumnSpacing = 5, RowSpacing = 5 };
     private readonly Grid _tiles = new() { RowSpacing = 10, ColumnSpacing = 10 };
     private readonly ScrollViewer _viewer;
     private readonly TextBlock _count = Single("", 12, Muted, true);
     private readonly Dictionary<string, Button> _categories = new();
     private readonly Dictionary<string, (Border Tile, Border Action)> _cards = new();
     private readonly Border _emptySearch;
-    private string _category = "全部";
+    private string _category = Loc.Pick("全部", "All");
     private int _columns = 3;
     private string? _styledCategory;
     private string? _renderedCategory;
@@ -35,22 +36,24 @@ internal sealed class LibraryPage : StudioPage
     private Dictionary<string, string>? _reasons;
     private int _visible;
 
-    public LibraryPage(MainWindow shell) : base(shell)
+    internal (int Filter, string Query) BrowseState => (_categories.Keys.ToList().IndexOf(_category), _search.Text);
+
+    public LibraryPage(MainWindow shell, (int Filter, string Query)? state = null) : base(shell)
     {
         _viewer = Scroll(_tiles);
         _moreRows.Tick += (_, _) => AddRows(1);
         Unloaded += (_, _) => _moreRows.Stop();
         Loaded += (_, _) => { if (_visible < _results.Length) _moreRows.Start(); };
-        var clearFilter = ActionButton("清除筛选", () => { _category = "全部"; _search.Text = ""; Filter(); });
+        var clearFilter = ActionButton(Loc.Pick("清除筛选", "Clear filters"), () => { _category = Loc.Pick("全部", "All"); _search.Text = ""; Filter(); });
         clearFilter.Padding = new Thickness(12, 6, 12, 6);
         clearFilter.CornerRadius = new CornerRadius(14);
         if (clearFilter.Content is TextBlock cfText) cfText.FontSize = 12.5;
         _emptySearch = Card(Stack(10,
-            Txt("没有找到相关组件", 17, White, true),
-            Txt("尝试其他关键词，或切回全部分类。", 13, Muted),
+            Txt(Loc.Pick("没有找到相关组件", "No matches"), 17, White, true),
+            Txt(Loc.Pick("尝试其他关键词，或切回全部分类。", "Try different keywords or select All."), 13, Muted),
             clearFilter), 20, 18);
 
-        var details = ActionButton("项目需求", Shell.EditDetails, "\uE70F");
+        var details = ActionButton(Loc.Pick("项目需求", "Requirements"), Shell.EditDetails, "\uE70F");
         details.Padding = new Thickness(12, 6, 12, 6);
         details.CornerRadius = new CornerRadius(15);
         if (details.Content is StackPanel detailsRow && detailsRow.Children.Count == 2)
@@ -59,24 +62,31 @@ internal sealed class LibraryPage : StudioPage
             if (detailsRow.Children[0] is FontIcon di) di.FontSize = 13;
             if (detailsRow.Children[1] is TextBlock dt) dt.FontSize = 12.5;
         }
-        var header = Columns(12, (-1, Row(10, Txt("技术选型", 20, White, true), _count)), (220, _search), (0, details));
+        var header = Columns(12, (-1, Row(10, Txt(Loc.Pick("技术选型", "Catalog"), 20, White, true), _count)), (220, _search), (0, details));
 
-        var tabs = Row(6);
-        foreach (var label in Knowledge.All.Select(t => t.Category).Distinct().Prepend("按需求").Prepend("全部"))
+        foreach (var label in Knowledge.Categories.Prepend(Loc.Pick("按需求", "Suggested")).Prepend(Loc.Pick("全部", "All")))
         {
             var tab = ActionButton(label, () => { _category = label; Filter(); });
-            tab.Padding = new Thickness(11, 5, 11, 5);
+            tab.HorizontalAlignment = HorizontalAlignment.Stretch;
+            tab.HorizontalContentAlignment = HorizontalAlignment.Center;
+            tab.Padding = new Thickness(3, 5, 3, 5);
             tab.CornerRadius = new CornerRadius(12);
-            if (tab.Content is TextBlock tb) tb.FontSize = 12;
+            ((TextBlock)tab.Content).FontSize = 12;
             _categories[label] = tab;
-            tabs.Children.Add(tab);
+            _filters.Children.Add(tab);
         }
-        var row = Columns(10, (0, tabs), (-1, new Border()), (0, Txt("来源  ·  Jerry 开发笔记", 11.5, Muted)));
-        Content = Layout(Stack(11, header, row), _viewer, null, 13);
+        ArrangeFilters(5);
+        if (state is { } saved && saved.Filter >= 0 && saved.Filter < _categories.Count)
+        {
+            _category = _categories.Keys.ElementAt(saved.Filter);
+            _search.Text = saved.Query;
+        }
+        Content = Layout(Stack(10, header, _filters), _viewer, null, 12);
         _search.TextChanged += (_, _) => Filter();
-        AutomationProperties.SetName(_search, "搜索技术、适用方向或笔记");
+        AutomationProperties.SetName(_search, Loc.Pick("搜索技术、适用方向或笔记", "Search technologies, use cases or notes"));
         SizeChanged += (_, e) =>
         {
+            ArrangeFilters(e.NewSize.Width >= (Loc.English ? 950 : 780) ? 10 : 5);
             int cols = e.NewSize.Width >= 1220 ? 4
                 : e.NewSize.Width >= 980 ? 3
                 : e.NewSize.Width >= 640 ? 2
@@ -85,6 +95,20 @@ internal sealed class LibraryPage : StudioPage
             _columns = cols;
             Filter();
         };
+    }
+
+    private void ArrangeFilters(int columns)
+    {
+        if (_filters.ColumnDefinitions.Count == columns) return;
+        _filters.RowDefinitions.Clear();
+        _filters.ColumnDefinitions.Clear();
+        for (int c = 0; c < columns; c++) _filters.ColumnDefinitions.Add(new());
+        for (int i = 0; i < _filters.Children.Count; i++)
+        {
+            if (i % columns == 0) _filters.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            Grid.SetColumn((Button)_filters.Children[i], i % columns);
+            Grid.SetRow((Button)_filters.Children[i], i / columns);
+        }
     }
 
     private (Border Tile, Border Action) CreateCard(ComponentInfo info)
@@ -96,11 +120,11 @@ internal sealed class LibraryPage : StudioPage
 
         var top = Columns(10, (0, Mark(info, 32)), (-1, Single(info.Name, 14.5, White, true)), (0, chip));
         var action = new Border();
-        var more = ActionButton("出处", () => Shell.Inspect(info.Id));
+        var more = ActionButton(Loc.Pick("出处", "Source"), () => Shell.Inspect(info.Id));
         more.Padding = new Thickness(9, 5, 9, 5);
         more.CornerRadius = new CornerRadius(12);
         if (more.Content is TextBlock moreText) moreText.FontSize = 12;
-        AutomationProperties.SetName(more, info.Name + " 的笔记与出处");
+        AutomationProperties.SetName(more, info.Name + Loc.Pick(" 的笔记与出处", " notes and source"));
 
         var direction = Txt(info.Direction, 12.5, 0xff425672);
         direction.MinHeight = 36;
@@ -132,7 +156,7 @@ internal sealed class LibraryPage : StudioPage
             btn = ActionButton("", () =>
             {
                 if (Board.Has(info.Id)) { Shell.FocusGlobalCart(); return; }
-                Shell.ChangeBoard(Studio.Add(Board, info.Id), $"{info.Name} 已加入 {GroupName}", false);
+                Shell.ChangeBoard(Studio.Add(Board, info.Id), (Loc.English ? $"Added {info.Name} to {GroupName}" : $"{info.Name} 已加入 {GroupName}"), false);
                 UpdateAction(info, container);
             }, "\uE710", true);
             btn.Padding = new Thickness(10, 5, 10, 5);
@@ -152,7 +176,7 @@ internal sealed class LibraryPage : StudioPage
 
         icon.Glyph = present ? "\uE73E" : "\uE710";
         icon.Foreground = brush;
-        label.Text = present ? "已加入" : GroupName.Length > 7 ? "加入购物车" : $"加入 {GroupName}";
+        label.Text = present ? Loc.Pick("已加入", "Added") : GroupName.Length > 7 ? Loc.Pick("加入购物车", "Add to cart") : (Loc.English ? $"Add to {GroupName}" : $"加入 {GroupName}");
         label.Foreground = brush;
 
         btn.Background = Brush(primary ? 0xff0c70e6 : 0xa9ffffff);
@@ -167,7 +191,7 @@ internal sealed class LibraryPage : StudioPage
             btn.Resources.Remove("ButtonBackgroundPointerOver");
             btn.Resources.Remove("ButtonBackgroundPressed");
         }
-        AutomationProperties.SetName(btn, present ? info.Name + " 已加入，点击定位购物车" : $"将 {info.Name} 加入 {GroupName}");
+        AutomationProperties.SetName(btn, present ? info.Name + Loc.Pick(" 已加入，点击定位购物车", " added. View cart") : (Loc.English ? $"Add {info.Name} to {GroupName}" : $"将 {info.Name} 加入 {GroupName}"));
     }
 
     // Fill the first screen synchronously. Spread creation of offscreen rows over
@@ -184,7 +208,7 @@ internal sealed class LibraryPage : StudioPage
             UpdateAction(item, pair.Action);
             Grid.SetRow(pair.Tile, i / _columns);
             Grid.SetColumn(pair.Tile, i % _columns);
-            ToolTipService.SetToolTip(pair.Tile, _reasons is not null ? "工作台建议 · " + _reasons[item.Id] : null);
+            ToolTipService.SetToolTip(pair.Tile, _reasons is not null ? Loc.Pick("工作台建议 · ", "Suggestion · ") + _reasons[item.Id] : null);
             _tiles.Children.Add(pair.Tile);
         }
         if (_visible >= _results.Length) _moreRows.Stop();
@@ -194,13 +218,13 @@ internal sealed class LibraryPage : StudioPage
     private void Filter(bool reset = true)
     {
         string query = _search.Text.Trim();
-        Dictionary<string, string>? candidates = _category == "按需求"
+        Dictionary<string, string>? candidates = _category == Loc.Pick("按需求", "Suggested")
             ? Studio.Candidates(Shell.Plan).ToDictionary(x => x.Info.Id, x => x.Reason)
             : null;
-        var items = Knowledge.All.Where(t => (_category == "全部" || t.Category == _category || (candidates != null && candidates.ContainsKey(t.Id)))
-            && string.Join(" ", t.Name, t.Direction, t.ArticleTitle, t.Guidance, t.Category).Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        string? filter = candidates != null || _category == Loc.Pick("全部", "All") ? null : _category;
+        var items = Knowledge.Search(query, filter).Where(t => candidates == null || candidates.ContainsKey(t.Id)).ToArray();
 
-        string countText = $"{items.Length} 项技术";
+        string countText = (Loc.English ? $"{items.Length} results" : $"{items.Length} 项技术");
         if (_count.Text != countText) _count.Text = countText;
 
         if (_styledCategory != _category)
@@ -258,7 +282,7 @@ internal sealed class LibraryPage : StudioPage
                 var pair = _cards[item.Id];
                 UpdateAction(item, pair.Action);
                 if (candidates is not null)
-                    ToolTipService.SetToolTip(pair.Tile, "工作台建议 · " + candidates[item.Id]);
+                    ToolTipService.SetToolTip(pair.Tile, Loc.Pick("工作台建议 · ", "Suggestion · ") + candidates[item.Id]);
             }
         }
 

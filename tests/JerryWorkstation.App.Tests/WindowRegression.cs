@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using JerryWorkstation.Core;
 using JerryWorkstation.App.Pages;
 using JerryWorkstation.App.Services;
+using JerryWorkstation.App.Controls;
 
 namespace JerryWorkstation.App;
 
@@ -37,6 +38,63 @@ public sealed partial class MainWindow
             Check(Root.ActualTheme == ElementTheme.Light && Toolbar.ActualWidth > 0 && DockRow.ActualHeight > 0,
                 "Light theme and visible controls");
             await File.WriteAllTextAsync(Path.Combine(root, "window.ready"), Environment.ProcessId.ToString());
+            Check(Loc.Language == Loc.Chinese && _tabs[1].Text.Text == "技术选型", "Chinese default");
+            var initial = Design;
+            var starter = new PresetPreview(initial);
+            Check(starter.Preset.IsExample && starter.Preset.NewLinks == 2 && ReferenceEquals(initial, Design),
+                "Starter preview leaves the empty cart untouched");
+            ChangeDesign(starter.Preset.Apply(Design), "Preview");
+            var unsaved = _plan;
+            Go(Section.Library);
+            await Task.Delay(350);
+            await SavePreferencesAsync(_settings with { Language = Loc.EnglishUS });
+            await Task.Delay(420);
+            Check(_dirty && ReferenceEquals(unsaved, _plan) && Loc.English && _tabs[1].Text.Text == "Catalog"
+                && _section == Section.Library && (await Preferences.LoadAsync()).Language == Loc.EnglishUS,
+                "English saved and active without losing unsaved work");
+            var library = _pages[Section.Library];
+            var categories = Field<Dictionary<string, Button>>(library, "_categories");
+            Check(categories.Count == 10 && categories.Values.All(b => b.ActualWidth > 0) &&
+                categories.Keys.Contains("Frontend") && categories.Keys.Contains("API"), "Ten visible English filters");
+            var originalSize = AppWindow.Size;
+            double scale = Root.XamlRoot.RasterizationScale;
+            AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(1020 * scale), (int)(680 * scale)));
+            await Task.Delay(450);
+            Check(Workspace.ActualWidth < 950 && Field<Grid>(library, "_filters").RowDefinitions.Count == 2
+                && categories.Values.All(b => b.ActualWidth > 0 && !((TextBlock)b.Content).IsTextTrimmed)
+                && _tabs.All(t => !t.Text.IsTextTrimmed),
+                $"Narrow English window · {Root.ActualWidth:0} × {Root.ActualHeight:0} · two rows, no clipped filters or tabs");
+            var search = Field<TextBox>(library, "_search");
+            search.Text = "前端 react";
+            Check(Field<ComponentInfo[]>(library, "_results").Any(i => i.Id == "react"), "Chinese search in English catalog");
+            var preview = new PresetPreview(Design);
+            Check(preview.Preset.Existing?.Id == Design.ActiveGroup().Id, "Existing preview recognized");
+            var checkDialog = Dialog("Stack preview", preview);
+            var open = checkDialog.ShowAsync();
+            await Task.Delay(450);
+            Check(preview.ActualWidth > 0 && Field<Border>(preview, "_graphic").ActualHeight > 0,
+                "Preset diagram visible inside WinUI dialog");
+            checkDialog.Hide();
+            await open;
+            foreach (var section in Enum.GetValues<Section>())
+            {
+                Go(section, true);
+                await Task.Delay(130);
+                Check(_section == section && _pages[section].ActualWidth > 0, $"English {section}");
+            }
+            ShowPresentation(Delivery.Create(_plan, DeliveryScope.Current));
+            await Task.Delay(370);
+            Check(IsPresenting && Field<TextBlock>(_presentation!, "_flowLabel").Text == "Data flow", "English slides");
+            ClosePresentation();
+            await Task.Delay(420);
+            await SavePreferencesAsync(_settings with { Language = Loc.Chinese });
+            Check(!Loc.English && _tabs[1].Text.Text == "技术选型" && ReferenceEquals(unsaved, _plan) && _dirty,
+                "Back to Chinese without changing project or dirty state");
+            Go(Section.Library, true);
+            await Task.Delay(250);
+            Check(Field<TextBox>(_pages[Section.Library], "_search").Text == "前端 react", "Search survives language switch");
+            AppWindow.Resize(originalSize);
+            await DiscardCurrentDraftAsync();
             var max = Studio.New("分组与交付验证");
             var d = max.Design!.RenameGroup("g1", "方案 A");
             var board = Studio.Add(Studio.Add(DesignBoard.Empty, "react"), "aspnet");

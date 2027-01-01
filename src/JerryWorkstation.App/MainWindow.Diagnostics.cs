@@ -14,7 +14,7 @@ public sealed partial class MainWindow
     {
         _busy = true;
         Root.IsHitTestVisible = false;
-        SetStatus("运行本机渲染采样…");
+        SetStatus(Loc.Pick("运行本机渲染采样…", "Measuring rendering performance…"));
         try
         {
             await Task.Delay(850);
@@ -35,7 +35,7 @@ public sealed partial class MainWindow
                     var firstId = baseDesign.AllGroups()[0].Id;
                     var nextDesign = baseDesign.SelectGroup(firstId).WithActive(board);
                     if (nextDesign.AllGroups().Length < 2)
-                        nextDesign = nextDesign.AddGroup("备选方案");
+                        nextDesign = nextDesign.AddGroup(Loc.Pick("备选方案", "Alternative"));
                     var secondId = nextDesign.AllGroups()[1].Id;
                     nextDesign = nextDesign.CopyGroupAcross(firstId, secondId).SelectGroup(firstId);
                     _plan = _plan with { Design = nextDesign };

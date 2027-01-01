@@ -1,8 +1,14 @@
 # Jerry Workstation
 
-**Professional 2.5.2** · Windows 11 x64 · WinUI 3 · SQLite · [简体中文](README.zh-CN.md)
+**Professional 2.5.2 stable** · Windows 11 x64 · WinUI 3 · SQLite · [简体中文](README.zh-CN.md)
 
 Turn a requirements discussion into an architecture you can present and a Markdown report your team can review. Explore technologies, sketch connections, and compare deployment choices in one Windows desktop app.
+
+**[Bilingual preview 2.5.2.1](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2.1)** · [Signed MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2.1/JerryWorkstation-2.5.2.1-x64.msix) · [Public CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2.1/JerryWorkstation-2.5.2.1-x64.cer) · [Checksums](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2.1/SHA256SUMS.txt) · [Try the preview](docs/guides/StackPreview.md)
+
+Switch between English and Simplified Chinese, browse eight technology categories and preview a connected stack before creating a new group. The preview updates the same app. [Back up your projects](docs/guides/MSIX.md#back-up-your-data) first.
+
+### Stable downloads · 2.5.2
 
 **[Download signed MSIX · 2.5.2.0](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.msix)** · **[Download public certificate · CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer)** · [CER from the repository](https://github.com/luxoep/JerryWorkstation/raw/refs/heads/main/packaging/JerryWorkstation-Professional.cer)
 
@@ -12,7 +18,7 @@ Turn a requirements discussion into an architecture you can present and a Markdo
 
 ## Install on Windows 11 x64
 
-The interface, knowledge articles and report headings are in **Simplified Chinese**. The MSIX includes the .NET and Windows App SDK runtimes.
+The stable interface and report headings are in **Simplified Chinese**. The preview adds English and keeps the original Chinese references. The MSIX includes the .NET and Windows App SDK runtimes.
 
 - **First install.** Download the MSIX and one copy of the public CER above. Check both files against [SHA256SUMS.txt](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/SHA256SUMS.txt) and confirm the certificate fingerprint independently. If this PC has not yet trusted that certificate, [import it](docs/guides/MSIX.md) into **Local Machine → Trusted People**. This requires administrator approval and affects all users. In your usual Windows account, double-click the MSIX and choose **Install**.
 - **Upgrade from 2.5.1 or 2.5.0.** Save your work, close the app and [back up your data](docs/guides/MSIX.md#back-up-your-data). Verify the new MSIX, then double-click it and choose **Update**. The package identity and signing certificate are unchanged. Skip the import if Windows still trusts this certificate.
@@ -54,7 +60,7 @@ Close the app and back up `%LOCALAPPDATA%\Packages\JerryWorkstation_jvymgfzchnqr
 
 ## Build from source
 
-Open the [source archive](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2-source.zip) or clone the repository. Use Windows x64, the .NET 8 SDK, Visual Studio with Windows app development tools, the Windows SDK and PowerShell 7.2 or later. The first restore needs access to NuGet.
+Use the [preview source](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2.1/JerryWorkstation-2.5.2.1-source.zip) or [stable source](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2-source.zip). The main branch includes the preview features. See the [preview build settings](docs/guides/StackPreview.md#build-the-preview) for the version overrides. Use Windows x64, the .NET 8 SDK, Visual Studio with Windows app development tools, the Windows SDK and PowerShell 7.2 or later. The first restore needs access to NuGet.
 
 ```powershell
 dotnet build JerryWorkstation.sln -c Release

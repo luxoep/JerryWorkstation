@@ -59,7 +59,7 @@
         <Grid x:Name="Toolbar" Margin="18,2,18,2" ColumnSpacing="8">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" Grid.Column="1" HorizontalAlignment="Right" Margin="0,0,150,0" Spacing="3">
-                <Button x:Name="EditProject" Click="ProjectClick" Style="{StaticResource Clear}" ToolTipService.ToolTip="编辑项目名称与需求">
+                <Button x:Name="EditProject" Click="ProjectClick" Style="{StaticResource Clear}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock x:Name="ProjectTitle" MaxWidth="180" TextTrimming="CharacterEllipsis" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         <FontIcon Glyph="&#xE70D;" FontSize="10" Foreground="#486289"/>
@@ -68,7 +68,7 @@
                 <Button x:Name="PresentButton" Click="PresentClick"
                         Background="#DDF0F7FF" BorderBrush="#33096ADE" BorderThickness="1"
                         Foreground="#096ADE" CornerRadius="13" Padding="9,4" VerticalAlignment="Center"
-                        AutomationProperties.Name="演示模式" ToolTipService.ToolTip="面向观众的只读演示模式  F5">
+                       >
                     <Button.Resources>
                         <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#EEF6FCFF"/>
                         <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#085AC3"/>
@@ -78,15 +78,15 @@
                     </Button.Resources>
                     <StackPanel Orientation="Horizontal" Spacing="5">
                         <FontIcon Glyph="&#xE768;" FontSize="11" Foreground="#096ADE"/>
-                        <TextBlock Text="演示" FontSize="12" FontWeight="SemiBold" Foreground="#096ADE" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PresentCaption" FontSize="12" FontWeight="SemiBold" Foreground="#096ADE" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
                 <Border Width="1" Height="13" Background="#33122659" Margin="2,0"/>
-                <Button Style="{StaticResource Clear}" Click="NewClick" ToolTipService.ToolTip="新建项目  Ctrl+N" AutomationProperties.Name="新建项目"><FontIcon FontSize="14" Glyph="&#xE710;"/></Button>
-                <Button Style="{StaticResource Clear}" Click="OpenClick" ToolTipService.ToolTip="打开项目  Ctrl+O" AutomationProperties.Name="打开项目"><FontIcon FontSize="14" Glyph="&#xE8B7;"/></Button>
-                <Button x:Name="RecoveryButton" Style="{StaticResource Clear}" Click="RecoveryClick" ToolTipService.ToolTip="恢复草稿或历史版本" AutomationProperties.Name="恢复草稿或历史版本"><FontIcon FontSize="14" Glyph="&#xE81C;"/></Button>
-                <Button Style="{StaticResource Clear}" Click="SaveClick" ToolTipService.ToolTip="保存项目  Ctrl+S" AutomationProperties.Name="保存项目"><FontIcon FontSize="14" Glyph="&#xE74E;"/></Button>
-                <Button Style="{StaticResource Clear}" Click="SettingsClick" ToolTipService.ToolTip="偏好设置" AutomationProperties.Name="偏好设置"><FontIcon FontSize="14" Glyph="&#xE713;"/></Button>
+                <Button x:Name="NewClickButton" Style="{StaticResource Clear}" Click="NewClick"><FontIcon FontSize="14" Glyph="&#xE710;"/></Button>
+                <Button x:Name="OpenClickButton" Style="{StaticResource Clear}" Click="OpenClick"><FontIcon FontSize="14" Glyph="&#xE8B7;"/></Button>
+                <Button x:Name="RecoveryButton" Style="{StaticResource Clear}" Click="RecoveryClick"><FontIcon FontSize="14" Glyph="&#xE81C;"/></Button>
+                <Button x:Name="SaveClickButton" Style="{StaticResource Clear}" Click="SaveClick"><FontIcon FontSize="14" Glyph="&#xE74E;"/></Button>
+                <Button x:Name="SettingsClickButton" Style="{StaticResource Clear}" Click="SettingsClick"><FontIcon FontSize="14" Glyph="&#xE713;"/></Button>
             </StackPanel>
         </Grid>
         <Grid Grid.Row="1" x:Name="DockRow" Margin="18,0">
@@ -132,14 +132,14 @@
             <StackPanel x:Name="RightDockRail" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Button x:Name="CartToggle" Click="CartToggleClick" CornerRadius="16" Padding="11,6" BorderThickness="1"
                         Background="#1E096ADE" BorderBrush="#66096ADE"
-                        ToolTipService.ToolTip="展开或收起全局购物车" AutomationProperties.Name="全局购物车">
+                       >
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon x:Name="CartToggleIcon" FontSize="13" Glyph="&#xE7BF;" Foreground="#096ADE"/>
                         <TextBlock x:Name="CartToggleText" Text="购物车" FontSize="12.5" FontWeight="SemiBold" Foreground="#096ADE" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
                 <Button x:Name="ExportButton" Click="ExportClick" CornerRadius="16" Foreground="#FFFFFF"
-                        Background="#096ADE" Padding="13,7" BorderThickness="0" ToolTipService.ToolTip="导出 Markdown  Ctrl+E" AutomationProperties.Name="导出 Markdown">
+                        Background="#096ADE" Padding="13,7" BorderThickness="0">
                     <Button.Resources>
                         <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#085AC3"/>
                         <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFF"/>
@@ -170,7 +170,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
                 <TextBlock x:Name="FooterCount" VerticalAlignment="Center" FontSize="11.5" Foreground="#475D7D"/>
                 <TextBlock Text="·" VerticalAlignment="Center" FontSize="11.5" Foreground="#596981"/>
-                <HyperlinkButton NavigateUri="https://luxoep.github.io/zh-Hans/docs/intro" VerticalAlignment="Center" MinHeight="0" FontSize="11.5" Padding="2,0" Foreground="#1661B5" Content="Jerry 开发笔记  ↗"/>
+                <HyperlinkButton x:Name="NotesLink" NavigateUri="https://luxoep.github.io/zh-Hans/docs/intro" VerticalAlignment="Center" MinHeight="0" FontSize="11.5" Padding="2,0" Foreground="#1661B5"/>
             </StackPanel>
         </Grid>
         </Grid>

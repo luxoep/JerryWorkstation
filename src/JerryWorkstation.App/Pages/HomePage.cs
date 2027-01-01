@@ -69,15 +69,19 @@ internal sealed class HomePage : StudioPage
         (726, 184), (656, 316), (186, 322), (492, 190)
     ];
 
-    public HomePage(MainWindow shell) : base(shell)
+    internal (int Group, int Selected) BrowseState => (_group, _selected);
+
+    public HomePage(MainWindow shell, (int Group, int Selected) state = default) : base(shell)
     {
-        var title = Stack(3, Txt("技术栈树", 20, White, true),
-            Txt("悬停预览适用方向，点击查看笔记与选型依据。", 12, Muted));
-        var header = Columns(10, (-1, title), (0, Row(8, Round("\uE76B", "上一组技术", () => Cycle(-1)), _page,
-            Round("\uE76C", "下一组技术", () => Cycle(1)))));
+        (_group, _selected) = state;
+        _page.Text = $"{_group + 1:00} / {(Knowledge.All.Count + 7) / 8:00}";
+        var title = Stack(3, Txt(Loc.Pick("技术栈树", "Stack explorer"), 20, White, true),
+            Txt(Loc.Pick("悬停预览适用方向，点击查看笔记与选型依据。", "Hover to preview. Select a node to see its source."), 12, Muted));
+        var header = Columns(10, (-1, title), (0, Row(8, Round("\uE76B", Loc.Pick("上一组技术", "Previous set"), () => Cycle(-1)), _page,
+            Round("\uE76C", Loc.Pick("下一组技术", "Next set"), () => Cycle(1)))));
         header.Margin = new Thickness(20, 16, 18, 0);
         var space = new Viewbox { Stretch = Stretch.Uniform, Child = _sky, Margin = new Thickness(6, 0, 6, 0) };
-        var browse = ActionButton($"浏览全部 {Knowledge.All.Count} 项技术", () => Goto(Section.Library), "\uE71D");
+        var browse = ActionButton((Loc.English ? $"Browse all {Knowledge.All.Count} technologies" : $"浏览全部 {Knowledge.All.Count} 项技术"), () => Goto(Section.Library), "\uE71D");
         browse.HorizontalAlignment = HorizontalAlignment.Center;
         browse.Margin = new Thickness(0, 0, 0, 12);
         browse.Padding = new Thickness(14, 7, 14, 7);
@@ -100,7 +104,7 @@ internal sealed class HomePage : StudioPage
         _scene.Children.Add(Layout(header, space, browse, 2));
 
         var primary = Card(_scene, 0, 24, 0x3bffffff);
-        var previewTitle = Row(7, Symbol("\uE945", 14, Aqua), Txt("技术预览", 13.5, White, true));
+        var previewTitle = Row(7, Symbol("\uE945", 14, Aqua), Txt(Loc.Pick("技术预览", "Technology preview"), 13.5, White, true));
         _previewScroll = Scroll(new Grid());
         var actionRow = Row(6, _actionIcon, _actionText);
         actionRow.HorizontalAlignment = HorizontalAlignment.Center;
@@ -117,7 +121,7 @@ internal sealed class HomePage : StudioPage
         {
             if (_actionInfo is not { } info) return;
             if (Board.Has(info.Id)) Shell.FocusGlobalCart();
-            else Shell.ChangeBoard(Studio.Add(Board, info.Id), $"已将 {info.Name} 加入 {GroupName}");
+            else Shell.ChangeBoard(Studio.Add(Board, info.Id), (Loc.English ? $"Added {info.Name} to {GroupName}" : $"已将 {info.Name} 加入 {GroupName}"));
         };
         _preview.Child = Layout(previewTitle, _previewScroll, _actionButton, 12);
         var pane = Columns(14, (-1, primary), (272, _preview));
@@ -356,15 +360,15 @@ internal sealed class HomePage : StudioPage
             Row(11, Card(Mark(info, 36), 9, 14, 0xedffffff),
                 Stack(3, Single(info.Name, 17, White, true), chip)),
             Line(),
-            Txt("适用方向", 11.5, Muted, true),
+            Txt(Loc.Pick("适用方向", "Use case"), 11.5, Muted, true),
             Txt(info.Direction, 14, White, true),
             Line(),
-            Txt("知识指引", 11.5, Muted, true),
+            Txt(Loc.Pick("知识指引", "Technical notes"), 11.5, Muted, true),
             Txt(info.Guidance, 12.5, 0xff364e70),
-            Txt("出处  ·  Jerry 开发笔记", 11.5, Muted, true),
+            Txt(Loc.Pick("出处  ·  Jerry 开发笔记", "Source · Jerry’s developer notes"), 11.5, Muted, true),
             link,
             Line(),
-            Txt("同类技术", 11.5, Muted, true));
+            Txt(Loc.Pick("同类技术", "In this category"), 11.5, Muted, true));
         var nearby = Row(6);
         foreach (var related in Knowledge.All.Where(t => t.Category == info.Category && t.Id != info.Id).Take(2))
         {
@@ -465,7 +469,7 @@ internal sealed class HomePage : StudioPage
         {
             _lastActionState = actionState;
             bool primary = !added;
-            string label = added ? "已在当前分组 · 看购物车" : $"+ 加入 {GroupName}";
+            string label = added ? Loc.Pick("已在当前分组 · 看购物车", "In this group · View cart") : (Loc.English ? $"+ Add to {GroupName}" : $"+ 加入 {GroupName}");
             uint color = primary ? 0xffffffffu : White;
             _actionText.Text = label;
             _actionText.Foreground = Brush(color);

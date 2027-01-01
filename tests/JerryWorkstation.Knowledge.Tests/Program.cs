@@ -9,7 +9,8 @@ const string Index = Root + "/zh-Hans/docs/intro";
 var snippets = ArticleVerifier.Evidence;
 var icons = new Dictionary<string, string>
 {
-    ["客户端"] = "Client", ["服务端"] = "Service", ["数据库"] = "Data", ["部署"] = "Host", ["工具"] = "Tool"
+    ["前端"] = "Client", ["API"] = "Service", ["后端"] = "Service", ["数据库"] = "Data",
+    ["桌面端"] = "Client", ["部署"] = "Host", ["AI 与检索"] = "Tool", ["开发工具"] = "Tool"
 };
 var catalog = Knowledge.All;
 var ledger = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Knowledge.md"));
@@ -30,6 +31,28 @@ foreach (var c in catalog)
         && row.EndsWith($"]({c.Url}) |", StringComparison.Ordinal)), $"Source ledger mismatch: {c.Id}");
 }
 Console.WriteLine($"PASS  {catalog.Count} components, {icons.Count} categories, home order, ID lookup and metadata");
+foreach (var lang in new[] { Loc.EnglishUS, Loc.Chinese })
+{
+    Loc.SetLanguage(lang);
+    var ordered = Knowledge.Categories.SelectMany(category => Knowledge.Search("", category)).ToArray();
+    Check(ordered.Length == 32 && ordered.Select(x => x.Id).Distinct().Count() == 32 &&
+          ordered.SequenceEqual(Knowledge.Search(" ")), "Category coverage or sort order");
+    Check(Knowledge.Categories.Select(x => Knowledge.Search("", x).Count()).SequenceEqual([4,6,4,3,4,4,4,3]),
+        "Unexpected category counts");
+    foreach (var original in catalog)
+    {
+        var c = Knowledge.Get(original.Id);
+        Check(original.ArticleTitle == c.ArticleTitle && original.Url == c.Url && original.Environment == c.Environment,
+            "Locale changed source or placement key");
+        if (Loc.English) Check(!Regex.IsMatch(c.Name + c.Direction + c.Guidance + c.Category, @"[\u4E00-\u9FFF]"), c.Id);
+    }
+    Check(Knowledge.Search("前端 react").Any(x => x.Id == "react") &&
+          Knowledge.Search("FRONTEND react").Any(x => x.Id == "react") &&
+          Knowledge.Search("后端 EF").Any(x => x.Id == "efcore") &&
+          Knowledge.Search("数据库 sqlite").Any(x => x.Id == "sqlite") &&
+          Knowledge.Search("接口", "API").Count() == 6, "Bilingual lookup");
+}
+Console.WriteLine("PASS  Both languages, eight categories, bilingual search and stable sources");
 if (args.Length == 0)
     return;
 if (args is not ["--live"])

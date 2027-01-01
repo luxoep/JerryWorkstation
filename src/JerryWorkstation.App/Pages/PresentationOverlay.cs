@@ -42,7 +42,7 @@ internal sealed class PresentationOverlay : UserControl
     private readonly TextBlock _versionText = Single("", 11, Muted, true);
     private readonly ToggleButton _flowButton;
     private readonly FontIcon _flowIcon = Symbol("\uE768", 12, Aqua);
-    private readonly TextBlock _flowLabel = Single("数据流演示", 12.5, Aqua, true);
+    private readonly TextBlock _flowLabel = Single(Loc.Pick("数据流演示", "Data flow"), 12.5, Aqua, true);
     private readonly Border _stage = new() { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
     private readonly Border _pagerBar;
     private readonly Button _prevButton;
@@ -165,10 +165,10 @@ internal sealed class PresentationOverlay : UserControl
         _flowButton.Resources["ToggleButtonForegroundChecked"] = Brush(0xFFFFFFFF);
         _flowButton.Resources["ToggleButtonForegroundCheckedPointerOver"] = Brush(0xFFFFFFFF);
         _flowButton.Resources["ToggleButtonForegroundCheckedPressed"] = Brush(0xFFFFFFFF);
-        AutomationProperties.SetName(_flowButton, "播放数据流");
+        AutomationProperties.SetName(_flowButton, Loc.Pick("播放数据流", "Play data flow"));
         _flowButton.Click += OnFlowToggleClick;
 
-        var exitButton = ActionButton("退出演示 Esc", () => _shell.ClosePresentation(), "\uE711");
+        var exitButton = ActionButton(Loc.Pick("退出演示 Esc", "Exit  Esc"), () => _shell.ClosePresentation(), "\uE711");
         exitButton.CornerRadius = new CornerRadius(15);
         exitButton.Padding = new Thickness(11, 5, 11, 5);
         exitButton.Background = Brush(0xE8FFFFFF);
@@ -178,7 +178,7 @@ internal sealed class PresentationOverlay : UserControl
             if (esp.Children[0] is FontIcon eicon) eicon.FontSize = 13;
             if (esp.Children[1] is TextBlock etext) etext.FontSize = 12.5;
         }
-        AutomationProperties.SetName(exitButton, "退出演示");
+        AutomationProperties.SetName(exitButton, Loc.Pick("退出演示", "Exit presentation"));
 
         var topBar = Columns(10,
             (-1, Columns(9, (24, _brandMark), (-1, _projectTitle), (-1, slideBadge), (0, versionChip))),
@@ -187,10 +187,10 @@ internal sealed class PresentationOverlay : UserControl
         topBar.Margin = new Thickness(26, 44, 26, 6);
 
         // Bottom floating glass pager.
-        _prevButton = Round("\uE76B", "上一页", () => Step(-1));
+        _prevButton = Round("\uE76B", Loc.Pick("上一页", "Previous slide"), () => Step(-1));
         _prevButton.Width = _prevButton.Height = 30;
         _prevButton.CornerRadius = new CornerRadius(15);
-        _nextButton = Round("\uE76C", "下一页", () => Step(1));
+        _nextButton = Round("\uE76C", Loc.Pick("下一页", "Next slide"), () => Step(1));
         _nextButton.Width = _nextButton.Height = 30;
         _nextButton.CornerRadius = new CornerRadius(15);
 
@@ -266,10 +266,10 @@ internal sealed class PresentationOverlay : UserControl
     {
         _slides.Clear();
         var design = plan.Design!;
-        _projectTitle.Text = string.IsNullOrWhiteSpace(plan.Name) ? "未命名项目" : plan.Name;
+        _projectTitle.Text = string.IsNullOrWhiteSpace(plan.Name) ? Loc.Pick("未命名项目", "Untitled project") : plan.Name;
 
         ToolTipService.SetToolTip(_projectTitle, _projectTitle.Text);
-        _slides.Add(new SlideEntry(SlideKind.Overview, "需求概览", "概览"));
+        _slides.Add(new SlideEntry(SlideKind.Overview, Loc.Pick("需求概览", "Requirements"), Loc.Pick("概览", "Overview")));
 
         var groups = design.AllGroups();
         for (int i = 0; i < groups.Length; i++)
@@ -277,8 +277,8 @@ internal sealed class PresentationOverlay : UserControl
             var g = groups[i];
             if (g.Board.Nodes.Length == 0) continue;
             uint accent = GroupAccents[i % GroupAccents.Length];
-            _slides.Add(new SlideEntry(SlideKind.Architecture, $"{g.Name} · 架构图", $"{g.Name} 架构", g, Accent: accent));
-            _slides.Add(new SlideEntry(SlideKind.Topology, $"{g.Name} · 部署拓扑", $"{g.Name} 拓扑", g, Accent: accent));
+            _slides.Add(new SlideEntry(SlideKind.Architecture, (Loc.English ? $"{g.Name} · Architecture" : $"{g.Name} · 架构图"), (Loc.English ? $"{g.Name} design" : $"{g.Name} 架构"), g, Accent: accent));
+            _slides.Add(new SlideEntry(SlideKind.Topology, (Loc.English ? $"{g.Name} · Deployment" : $"{g.Name} · 部署拓扑"), (Loc.English ? $"{g.Name} map" : $"{g.Name} 拓扑"), g, Accent: accent));
         }
 
         var (left, right) = design.Comparison();
@@ -286,8 +286,8 @@ internal sealed class PresentationOverlay : UserControl
         {
             _slides.Add(new SlideEntry(
                 SlideKind.Compare,
-                $"{left.Name} / {right.Name} 决策对比",
-                "对比决策",
+                (Loc.English ? $"{left.Name} / {right.Name} comparison" : $"{left.Name} / {right.Name} 决策对比"),
+                Loc.Pick("对比决策", "Comparison"),
                 left,
                 right,
                 Aqua,
@@ -328,8 +328,8 @@ internal sealed class PresentationOverlay : UserControl
             bool hasEdges = _activeFlows.Count > 0;
             _flowButton.Opacity = Animate && hasEdges ? 1 : 0.68;
             ToolTipService.SetToolTip(_flowButton, !Animate
-                ? "动效已关闭，当前仅显示静态方向箭头"
-                : hasEdges ? "沿有向连线播放数据流光点" : "当前方案暂无连线，添加连线后可播放数据流");
+                ? Loc.Pick("动效已关闭，当前仅显示静态方向箭头", "Motion is off. Arrows show direction.")
+                : hasEdges ? Loc.Pick("沿有向连线播放数据流光点", "Animate the direction of data flow.") : Loc.Pick("当前方案暂无连线，添加连线后可播放数据流", "Add links to play the data flow."));
         }
 
         _stage.Child = body;
@@ -381,7 +381,7 @@ internal sealed class PresentationOverlay : UserControl
             pill.Resources["ButtonBackgroundPressed"] = Brush(0xFFF4F8FF);
             pill.Resources["ButtonBorderBrushPointerOver"] = Brush(0x40096ADE);
             pill.Resources["ButtonBorderBrushPressed"] = Brush(0x55096ADEu);
-            AutomationProperties.SetName(pill, $"跳转到第 {i + 1} 页 {slide.Badge}");
+            AutomationProperties.SetName(pill, (Loc.English ? $"Go to slide {i + 1} · {slide.Badge}" : $"跳转到第 {i + 1} 页 {slide.Badge}"));
             ToolTipService.SetToolTip(pill, slide.Badge);
             pill.Click += (_, _) =>
             {
@@ -489,22 +489,22 @@ internal sealed class PresentationOverlay : UserControl
         var eyebrow = Single("ARCHITECTURE & TECH STACK OVERVIEW", 10.5, Aqua, true);
         eyebrow.CharacterSpacing = 140;
 
-        var title = Txt(string.IsNullOrWhiteSpace(plan.Name) ? "未命名项目" : plan.Name, 32, White, true);
+        var title = Txt(string.IsNullOrWhiteSpace(plan.Name) ? Loc.Pick("未命名项目", "Untitled project") : plan.Name, 32, White, true);
 
         var pills = Row(8,
-            KeynotePill($"预计 {plan.Users:N0} 人使用", Aqua, true),
-            KeynotePill(plan.Intranet ? "仅限内网访问" : "未限定内网", plan.Intranet ? Aqua : Lilac, true),
-            KeynotePill(plan.WindowsServer ? "已有 Windows Server" : "未确认 Windows Server", plan.WindowsServer ? ColorOf("Host") : Muted, plan.WindowsServer),
-            KeynotePill("手机访问", plan.Mobile ? ColorOf("Client") : Muted, plan.Mobile),
-            KeynotePill("离线操作", plan.Offline ? Amber : Muted, plan.Offline),
-            KeynotePill("实时更新", plan.Realtime ? Lilac : Muted, plan.Realtime));
+            KeynotePill((Loc.English ? $"{plan.Users:N0} expected users" : $"预计 {plan.Users:N0} 人使用"), Aqua, true),
+            KeynotePill(plan.Intranet ? Loc.Pick("仅限内网访问", "Intranet only") : Loc.Pick("未限定内网", "No intranet restriction"), plan.Intranet ? Aqua : Lilac, true),
+            KeynotePill(plan.WindowsServer ? Loc.Pick("已有 Windows Server", "Windows Server available") : Loc.Pick("未确认 Windows Server", "Windows Server unconfirmed"), plan.WindowsServer ? ColorOf("Host") : Muted, plan.WindowsServer),
+            KeynotePill(Loc.Pick("手机访问", "Mobile access"), plan.Mobile ? ColorOf("Client") : Muted, plan.Mobile),
+            KeynotePill(Loc.Pick("离线操作", "Offline access"), plan.Offline ? Amber : Muted, plan.Offline),
+            KeynotePill(Loc.Pick("实时更新", "Live updates"), plan.Realtime ? Lilac : Muted, plan.Realtime));
 
         var notesText = string.IsNullOrWhiteSpace(plan.Notes)
-            ? "未填写额外业务说明，以下方案基于选定的技术组件与部署位置整理。"
+            ? Loc.Pick("未填写额外业务说明，以下方案基于选定的技术组件与部署位置整理。", "No business notes. These designs show your components and deployment choices.")
             : plan.Notes.Trim();
         var quoteBar = new Border { Width = 3.5, CornerRadius = new CornerRadius(2), Background = Brush(0xFF096ADE) };
         var quoteBody = Stack(4,
-            Single("业务背景与需求说明", 11.5, Muted, true),
+            Single(Loc.Pick("业务背景与需求说明", "Business context"), 11.5, Muted, true),
             Txt(notesText, 14, string.IsNullOrWhiteSpace(plan.Notes) ? Muted : White));
         var quoteCard = Card(Columns(14, (3.5, quoteBar), (-1, quoteBody)), 16, 18, 0xD8FFFFFF);
 
@@ -539,7 +539,7 @@ internal sealed class PresentationOverlay : UserControl
         {
             var gentle = Card(Row(10,
                 Symbol("\uE946", 16, Aqua),
-                Txt("当前购物车为空，退出后可从首页技术栈树、组件库或右侧全局购物车挑选组件。", 14, White, true)),
+                Txt(Loc.Pick("当前购物车为空，退出后可从首页技术栈树、组件库或右侧全局购物车挑选组件。", "The cart is empty. Exit and choose components from Home or Catalog."), 14, White, true)),
                 15, 16, 0xE6EAF4FF);
             gentle.BorderBrush = Brush(0x36096ADE);
             stack.Children.Add(gentle);
@@ -573,12 +573,12 @@ internal sealed class PresentationOverlay : UserControl
         int zones = board.Nodes.Select(n => n.Location).Where(l => l != Studio.Unassigned).Distinct().Count();
         var groupName = Txt(group.Name, 15, accent, true);
         var header = Columns(8,
-            (-1, groupName), (0, Chip(board.Nodes.Length == 0 ? "尚未配置" : $"{board.Nodes.Length} 个组件", accent)));
+            (-1, groupName), (0, Chip(board.Nodes.Length == 0 ? Loc.Pick("尚未配置", "Empty") : (Loc.English ? $"{board.Nodes.Length} components" : $"{board.Nodes.Length} 个组件"), accent)));
 
         var body = Stack(11, header, Line());
         if (board.Nodes.Length == 0)
         {
-            body.Children.Add(Txt($"{group.Name} 暂未加入组件。", 13.5, Muted));
+            body.Children.Add(Txt((Loc.English ? $"{group.Name} has no components yet." : $"{group.Name} 暂未加入组件。"), 13.5, Muted));
         }
         else
         {
@@ -605,7 +605,7 @@ internal sealed class PresentationOverlay : UserControl
             }
             body.Children.Add(chips);
 
-            var jump = ActionButton("查看架构图", () =>
+            var jump = ActionButton(Loc.Pick("查看架构图", "View architecture"), () =>
             {
                 int idx = _slides.FindIndex(s => s.Kind == SlideKind.Architecture && s.Group?.Id == group.Id);
                 if (idx >= 0) ShowSlide(idx);
@@ -618,9 +618,9 @@ internal sealed class PresentationOverlay : UserControl
                 if (jsp.Children[0] is FontIcon jicon) jicon.FontSize = 12.5;
                 if (jsp.Children[1] is TextBlock jtext) jtext.FontSize = 12.5;
             }
-            AutomationProperties.SetName(jump, $"查看 {group.Name} 架构图");
-            var extra = board.Nodes.Length > 4 ? $" · 另有 {board.Nodes.Length - 4} 个组件" : "";
-            var stats = Txt($"{board.Edges.Length} 条连线 · {zones} 个位置{extra}", 12, Muted);
+            AutomationProperties.SetName(jump, (Loc.English ? $"Show architecture for {group.Name}" : $"查看 {group.Name} 架构图"));
+            var extra = board.Nodes.Length > 4 ? (Loc.English ? $" · {board.Nodes.Length - 4} more" : $" · 另有 {board.Nodes.Length - 4} 个组件") : "";
+            var stats = Txt((Loc.English ? $"{board.Edges.Length} links · {zones} locations{extra}" : $"{board.Edges.Length} 条连线 · {zones} 个位置{extra}"), 12, Muted);
             body.Children.Add(Columns(8, (-1, stats), (0, jump)));
         }
 
@@ -730,8 +730,8 @@ internal sealed class PresentationOverlay : UserControl
         var header = Columns(10,
             (-1, Row(9,
                 Chip(group.Name, accent),
-                Single($"{board.Nodes.Length} 个组件 · {board.Edges.Length} 条连线", 13.5, White, true))),
-            (0, Single("点击任意组件卡片查看知识指引与原文出处", 12, Muted)));
+                Single((Loc.English ? $"{board.Nodes.Length} nodes · {board.Edges.Length} links" : $"{board.Nodes.Length} 个组件 · {board.Edges.Length} 条连线"), 13.5, White, true))),
+            (0, Single(Loc.Pick("点击任意组件卡片查看知识指引与原文出处", "Select a component for notes and sources."), 12, Muted)));
 
         var container = Card(Layout(header, viewbox, null, 10), 16, 20, 0xC6FFFFFF);
         container.BorderBrush = Brush(0xEEFFFFFF);
@@ -769,7 +769,7 @@ internal sealed class PresentationOverlay : UserControl
         row.Children.Add(Mark(info, 34));
 
         var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        labels.Children.Add(Single($"{info.Category} · {node.Location}", 10.5, accent, true));
+        labels.Children.Add(Single($"{info.Category} · {Loc.Place(node.Location)}", 10.5, accent, true));
         labels.Children.Add(Single(info.Name, 13.5, 0xFF172F54, true));
         Grid.SetColumn(labels, 1);
         row.Children.Add(labels);
@@ -799,8 +799,8 @@ internal sealed class PresentationOverlay : UserControl
             cardBorder.BorderBrush = Brush(0x5A4D74A1);
             Visuals.AnimateScale(button, 1f, (float)(CardWidth / 2), (float)(CardHeight / 2), 190);
         };
-        AutomationProperties.SetName(button, $"{info.Name}，部署于 {node.Location}，点击查看详情");
-        ToolTipService.SetToolTip(button, $"{info.Name} · {node.Location}\n点击查看知识指引与原文出处");
+        AutomationProperties.SetName(button, (Loc.English ? $"{info.Name}, deployed at {Loc.Place(node.Location)}. View details" : $"{info.Name}，部署于 {Loc.Place(node.Location)}，点击查看详情"));
+        ToolTipService.SetToolTip(button, (Loc.English ? $"{info.Name} · {Loc.Place(node.Location)}\nView notes and source" : $"{info.Name} · {Loc.Place(node.Location)}\n点击查看知识指引与原文出处"));
         button.Click += (_, _) => ShowNodeFlyout(node, info, button);
         return button;
     }
@@ -811,13 +811,13 @@ internal sealed class PresentationOverlay : UserControl
         var body = Stack(10,
             Row(10, Mark(info, 32), Stack(3, Single(info.Name, 17, White, true), Chip(info.Category, ColorOf(info.Icon)))),
             Line(),
-            Txt("适用方向", 12, Muted, true),
+            Txt(Loc.Pick("适用方向", "Use case"), 12, Muted, true),
             Txt(info.Direction, 14, White, true),
-            Txt("知识指引", 12, Muted, true),
+            Txt(Loc.Pick("知识指引", "Technical notes"), 12, Muted, true),
             Txt(info.Guidance, 13.5, 0xFF364E70),
             Row(8, Symbol("\uE707", 13, node.Location == Studio.Unassigned ? Amber : Aqua),
-                Single($"部署位置 · {node.Location}", 12.5, node.Location == Studio.Unassigned ? Amber : Aqua, true)),
-            Txt("出处 · Jerry 开发笔记", 11.5, Muted, true),
+                Single((Loc.English ? $"Location · {Loc.Place(node.Location)}" : $"部署位置 · {Loc.Place(node.Location)}"), 12.5, node.Location == Studio.Unassigned ? Amber : Aqua, true)),
+            Txt(Loc.Pick("出处 · Jerry 开发笔记", "Source · Jerry’s developer notes"), 11.5, Muted, true),
             Link(info));
         body.MaxWidth = 330;
         body.MinWidth = 270;
@@ -921,7 +921,7 @@ internal sealed class PresentationOverlay : UserControl
                     Height = 34,
                     Content = Columns(8, (22, Mark(info, 22)), (-1, Single(info.Name, 12.5, White, true)))
                 };
-                ToolTipService.SetToolTip(btn, $"{info.Name} · 点击查看详情");
+                ToolTipService.SetToolTip(btn, (Loc.English ? $"{info.Name} · View details" : $"{info.Name} · 点击查看详情"));
                 btn.Click += (_, _) => ShowNodeFlyout(node, info, btn);
                 Grid.SetRow(btn, j / 2);
                 Grid.SetColumn(btn, j % 2);
@@ -931,8 +931,8 @@ internal sealed class PresentationOverlay : UserControl
 
             var header = Columns(8,
                 (18, Symbol(pending ? "\uE7BA" : "\uE707", 14, zoneAccent)),
-                (-1, Single(zone.Key, 14, pending ? Amber : White, true)),
-                (0, Chip($"{nodes.Length} 项", zoneAccent)));
+                (-1, Single(Loc.Place(zone.Key), 14, pending ? Amber : White, true)),
+                (0, Chip((Loc.English ? $"{nodes.Length} items" : $"{nodes.Length} 项"), zoneAccent)));
 
             double cardHeight = 46 + 39 * rows + 4;
             var card = Card(Stack(5, header, itemsGrid), 10, 15);
@@ -974,8 +974,8 @@ internal sealed class PresentationOverlay : UserControl
 
         var leftHeader = Columns(8,
             (-1, Columns(8, (22, Icon("Host", 22)), (-1, Single(group.Name, 15, accent, true)))),
-            (0, Chip($"{assignedZones} 个位置", Aqua)),
-            (0, Chip($"{counts.CrossZone} 条跨区连线", Lilac)));
+            (0, Chip((Loc.English ? $"{assignedZones} locations" : $"{assignedZones} 个位置"), Aqua)),
+            (0, Chip((Loc.English ? $"Cross-zone · {counts.CrossZone}" : $"{counts.CrossZone} 条跨区连线"), Lilac)));
 
         var diagramGrid = Columns(0, (railWidth, rail), (-1, zoneStack));
         var leftCard = Card(Layout(leftHeader, Scroll(diagramGrid), gap: 12), 16, 20, 0xCCFFFFFF);
@@ -983,7 +983,7 @@ internal sealed class PresentationOverlay : UserControl
         var edgesPanel = Stack(8);
         if (board.Edges.Length == 0)
         {
-            edgesPanel.Children.Add(Txt("当前方案尚未配置连线。", 13.5, Muted));
+            edgesPanel.Children.Add(Txt(Loc.Pick("当前方案尚未配置连线。", "No links in this design."), 13.5, Muted));
         }
         else
         {
@@ -996,7 +996,7 @@ internal sealed class PresentationOverlay : UserControl
                 var row = Card(Stack(5,
                     Txt(Studio.EdgeText(edge), 13, White, true),
                     Columns(6,
-                        (-1, Txt($"{fromLoc} → {toLoc}", 12, Muted)),
+                        (-1, Txt($"{Loc.Place(fromLoc)} → {Loc.Place(toLoc)}", 12, Muted)),
                         (0, Chip(state.Caption(), stateColor)))),
                     10, 12, 0xE6FFFFFF);
                 edgesPanel.Children.Add(row);
@@ -1004,7 +1004,7 @@ internal sealed class PresentationOverlay : UserControl
         }
 
         var rightHeader = Stack(4,
-            Single($"连接明细 · {counts.Total}", 15.5, White, true),
+            Single((Loc.English ? $"Connections · {counts.Total}" : $"连接明细 · {counts.Total}"), 15.5, White, true),
             Txt(counts.Summary, 12, Muted));
         var rightCard = Card(Layout(rightHeader, Scroll(edgesPanel), gap: 12), 16, 20, 0xC6FFFFFF);
 
@@ -1052,18 +1052,18 @@ internal sealed class PresentationOverlay : UserControl
         var locB = b.Nodes.ToDictionary(n => n.Id, n => n.Location);
 
         var kpis = Card(Columns(10,
-            (-1, StatCell("共用组件", diff.Shared.Length.ToString(), White)),
-            (-1, StatCell($"仅 {left.Name}", diff.OnlyA.Length.ToString(), leftAccent)),
-            (-1, StatCell($"仅 {right.Name}", diff.OnlyB.Length.ToString(), rightAccent)),
-            (-1, StatCell("部署差异", diff.Moved.Length.ToString(), Amber)),
-            (-1, StatCell("共用连线", diff.SharedEdges.Length.ToString(), ColorOf("Host")))),
+            (-1, StatCell(Loc.Pick("共用组件", "Shared"), diff.Shared.Length.ToString(), White)),
+            (-1, StatCell((Loc.English ? $"{left.Name} only" : $"仅 {left.Name}"), diff.OnlyA.Length.ToString(), leftAccent)),
+            (-1, StatCell((Loc.English ? $"{right.Name} only" : $"仅 {right.Name}"), diff.OnlyB.Length.ToString(), rightAccent)),
+            (-1, StatCell(Loc.Pick("部署差异", "Moved"), diff.Moved.Length.ToString(), Amber)),
+            (-1, StatCell(Loc.Pick("共用连线", "Shared links"), diff.SharedEdges.Length.ToString(), ColorOf("Host")))),
             13, 16, 0xD8FFFFFF);
 
         // Shared & Location Differences + Review checklist.
         var sharedList = Stack(8);
         if (diff.Shared.Length == 0)
         {
-            sharedList.Children.Add(Txt($"{left.Name} 与 {right.Name} 没有共用组件。", 13.5, Muted));
+            sharedList.Children.Add(Txt((Loc.English ? $"{left.Name} and {right.Name} have no shared components." : $"{left.Name} 与 {right.Name} 没有共用组件。"), 13.5, Muted));
         }
         else
         {
@@ -1072,12 +1072,12 @@ internal sealed class PresentationOverlay : UserControl
                 var info = Studio.Info(id);
                 bool moved = diff.Moved.Contains(id);
                 var sub = moved
-                    ? $"{left.Name}: {locA[id]}   →   {right.Name}: {locB[id]}"
-                    : $"两端部署相同：{locA[id]}";
+                    ? $"{left.Name}: {Loc.Place(locA[id])}   →   {right.Name}: {Loc.Place(locB[id])}"
+                    : (Loc.English ? $"Both at {Loc.Place(locA[id])}" : $"两端部署相同：{Loc.Place(locA[id])}");
                 sharedList.Children.Add(Card(Columns(9,
                     (26, Mark(info, 26)),
                     (-1, Stack(2, Single(info.Name, 13.5, White, true), Single(sub, 11.5, moved ? Amber : Muted, moved))),
-                    (0, Chip(moved ? "位置不同" : "一致", moved ? Amber : ColorOf("Host")))),
+                    (0, Chip(moved ? Loc.Pick("位置不同", "Moved") : Loc.Pick("一致", "Same"), moved ? Amber : ColorOf("Host")))),
                     10, 12, 0xE6FFFFFF));
             }
         }
@@ -1086,20 +1086,20 @@ internal sealed class PresentationOverlay : UserControl
         var reviewsB = Studio.Review(b, plan).ToArray();
         var reviewSection = Stack(6,
             Line(),
-            Single("决策前核对项", 14, White, true),
+            Single(Loc.Pick("决策前核对项", "Before you decide"), 14, White, true),
             Single($"{left.Name}：", 12, leftAccent, true));
-        if (reviewsA.Length == 0) reviewSection.Children.Add(Txt("• 无待核对项", 12.5, ColorOf("Host")));
+        if (reviewsA.Length == 0) reviewSection.Children.Add(Txt(Loc.Pick("• 无待核对项", "• No open checks"), 12.5, ColorOf("Host")));
         else foreach (var r in reviewsA) reviewSection.Children.Add(Txt("• " + r, 12.5, Muted));
 
         reviewSection.Children.Add(Single($"{right.Name}：", 12, rightAccent, true));
-        if (reviewsB.Length == 0) reviewSection.Children.Add(Txt("• 无待核对项", 12.5, ColorOf("Host")));
+        if (reviewsB.Length == 0) reviewSection.Children.Add(Txt(Loc.Pick("• 无待核对项", "• No open checks"), 12.5, ColorOf("Host")));
         else foreach (var r in reviewsB) reviewSection.Children.Add(Txt("• " + r, 12.5, Muted));
 
         sharedList.Children.Add(reviewSection);
-        var sharedCard = Card(Layout(Single("共用组件、部署差异与核对项", 15.5, White, true), Scroll(sharedList), gap: 10), 15, 18, 0xC8FFFFFF);
+        var sharedCard = Card(Layout(Single(Loc.Pick("共用组件、部署差异与核对项", "Shared components, locations and checks"), 15.5, White, true), Scroll(sharedList), gap: 10), 15, 18, 0xC8FFFFFF);
 
-        var colA = BuildDiffSideCard($"仅 {left.Name} 独有", diff.OnlyA, diff.EdgesA, locA, leftAccent);
-        var colB = BuildDiffSideCard($"仅 {right.Name} 独有", diff.OnlyB, diff.EdgesB, locB, rightAccent);
+        var colA = BuildDiffSideCard((Loc.English ? $"Only in {left.Name}" : $"仅 {left.Name} 独有"), diff.OnlyA, diff.EdgesA, locA, leftAccent);
+        var colB = BuildDiffSideCard((Loc.English ? $"Only in {right.Name}" : $"仅 {right.Name} 独有"), diff.OnlyB, diff.EdgesB, locB, rightAccent);
 
         return Layout(kpis, Columns(14, (-1.15, sharedCard), (-1, colA), (-1, colB)), null, 12);
     }
@@ -1113,7 +1113,7 @@ internal sealed class PresentationOverlay : UserControl
         var list = Stack(8);
         if (onlyIds.Length == 0)
         {
-            list.Children.Add(Txt("无独有组件。", 13.5, Muted));
+            list.Children.Add(Txt(Loc.Pick("无独有组件。", "No unique components."), 13.5, Muted));
         }
         else
         {
@@ -1122,17 +1122,17 @@ internal sealed class PresentationOverlay : UserControl
                 var info = Studio.Info(id);
                 list.Children.Add(Card(Columns(9,
                     (26, Mark(info, 26)),
-                    (-1, Stack(2, Single(info.Name, 13.5, White, true), Single(locations[id], 11.5, Muted))),
+                    (-1, Stack(2, Single(info.Name, 13.5, White, true), Single(Loc.Place(locations[id]), 11.5, Muted))),
                     (0, Chip(info.Category, ColorOf(info.Icon)))),
                     10, 12, 0xE6FFFFFF));
             }
         }
 
         list.Children.Add(Line());
-        list.Children.Add(Single($"独有连线 · {onlyEdges.Length}", 13.5, White, true));
+        list.Children.Add(Single((Loc.English ? $"Unique links · {onlyEdges.Length}" : $"独有连线 · {onlyEdges.Length}"), 13.5, White, true));
         if (onlyEdges.Length == 0)
         {
-            list.Children.Add(Txt("无独有连线。", 12.5, Muted));
+            list.Children.Add(Txt(Loc.Pick("无独有连线。", "No unique links."), 12.5, Muted));
         }
         else
         {
@@ -1142,7 +1142,7 @@ internal sealed class PresentationOverlay : UserControl
             }
         }
 
-        var header = Columns(8, (-1, Txt(title, 13, accent, true)), (0, Single($"{onlyIds.Length} 项", 13, Muted)));
+        var header = Columns(8, (-1, Txt(title, 13, accent, true)), (0, Single((Loc.English ? $"{onlyIds.Length} items" : $"{onlyIds.Length} 项"), 13, Muted)));
         return Card(Layout(header, Scroll(list), gap: 10), 15, 18, 0xC8FFFFFF);
     }
 }

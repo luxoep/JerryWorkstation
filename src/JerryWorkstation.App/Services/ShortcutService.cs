@@ -1,3 +1,4 @@
+using JerryWorkstation.Core;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -15,10 +16,10 @@ internal static class ShortcutService
     public static void EnsureShortcuts(bool overwriteExisting = false)
     {
         if (!IsPackaged)
-            throw new InvalidOperationException("请从已安装的 Jerry Workstation 创建桌面快捷方式。");
+            throw new InvalidOperationException(Loc.Pick("请从已安装的 Jerry Workstation 创建桌面快捷方式。", "Create shortcuts from the installed Jerry Workstation app."));
 
         string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        if (string.IsNullOrWhiteSpace(desktop)) throw new DirectoryNotFoundException("找不到桌面目录。");
+        if (string.IsNullOrWhiteSpace(desktop)) throw new DirectoryNotFoundException(Loc.Pick("找不到桌面目录。", "Desktop folder not found."));
 
         string path = Path.Combine(desktop, LinkName);
         string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
@@ -32,7 +33,7 @@ internal static class ShortcutService
 
         var current = ReadShortcut(path);
         if (current != null && !IsPackagedLink(current) && !IsLegacyLink(current))
-            throw new IOException("桌面已有同名的其他快捷方式，已保留原文件。");
+            throw new IOException(Loc.Pick("桌面已有同名的其他快捷方式，已保留原文件。", "A different shortcut with this name already exists. It was left untouched."));
 
         // Create a fresh link so a retired executable's AppUserModelID is never carried forward.
         if (current == null || overwriteExisting || !IsPackagedLink(current) || !Paths.Equals(current.Icon, icon))
@@ -42,7 +43,7 @@ internal static class ShortcutService
             {
                 CreateShortcut(temporary, explorer, arguments, icon);
                 if (ReadShortcut(temporary) is not { } candidate || !IsPackagedLink(candidate) || ReadShortcut(path) != current)
-                    throw new IOException("快捷方式验证失败，已保留原文件。");
+                    throw new IOException(Loc.Pick("快捷方式验证失败，已保留原文件。", "Verification failed. The original shortcut was kept."));
                 File.Move(temporary, path, overwrite: current != null);
             }
             finally { File.Delete(temporary); }
@@ -84,7 +85,7 @@ internal static class ShortcutService
     {
         if (!File.Exists(path)) return null;
         if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
-            throw new IOException("已保留重定向的快捷方式。");
+            throw new IOException(Loc.Pick("已保留重定向的快捷方式。", "Redirected shortcut kept."));
 
         object obj = new ShellLink();
         try

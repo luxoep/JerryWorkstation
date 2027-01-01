@@ -75,8 +75,8 @@ internal abstract class StudioPage : Page
 
     protected FrameworkElement Empty(string message)
     {
-        var stack = Stack(12, Icon("Architecture", 38), Txt($"{GroupName} 还没有组件", 17, White, true), Txt(message, 12.5, Muted),
-            ActionButton("打开技术选型", () => Goto(Section.Library), "\uE710", true));
+        var stack = Stack(12, Icon("Architecture", 38), Txt((Loc.English ? $"{GroupName} is empty" : $"{GroupName} 还没有组件"), 17, White, true), Txt(message, 12.5, Muted),
+            ActionButton(Loc.Pick("打开技术选型", "Open catalog"), () => Goto(Section.Library), "\uE710", true));
         stack.MaxWidth = 380;
         foreach (FrameworkElement item in stack.Children) item.HorizontalAlignment = HorizontalAlignment.Center;
         stack.HorizontalAlignment = HorizontalAlignment.Center;
@@ -86,10 +86,10 @@ internal abstract class StudioPage : Page
     protected Button AddButton(ComponentInfo info, bool full = false)
     {
         bool added = Board.Has(info.Id);
-        var btn = ActionButton(added ? "已加入 · 查看购物车" : $"加入 {GroupName}", () =>
+        var btn = ActionButton(added ? Loc.Pick("已加入 · 查看购物车", "Added · View cart") : (Loc.English ? $"Add to {GroupName}" : $"加入 {GroupName}"), () =>
         {
             if (Board.Has(info.Id)) Shell.FocusGlobalCart();
-            else Shell.ChangeBoard(Studio.Add(Board, info.Id), $"已将 {info.Name} 加入「{GroupName}」");
+            else Shell.ChangeBoard(Studio.Add(Board, info.Id), (Loc.English ? $"Added {info.Name} to {GroupName}" : $"已将 {info.Name} 加入「{GroupName}」"));
         }, added ? "\uE73E" : "\uE710", !added);
         if (full) { btn.HorizontalAlignment = HorizontalAlignment.Stretch; btn.Height = 36; btn.CornerRadius = new CornerRadius(18); }
         return btn;

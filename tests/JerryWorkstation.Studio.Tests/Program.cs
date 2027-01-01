@@ -24,6 +24,7 @@ if (args.Length > 0 && args is not ["--sample", _])
     throw new ArgumentException("Expected no arguments or --sample <output.md>.");
 
 var plan = Example.Build();
+PresetTests.Run();
 var pair = plan.Design!;
 var a = pair.A;
 var b = pair.B;
@@ -440,6 +441,13 @@ try
     Check(restoredSelection.Design!.ActiveGroup().Id == g1Id && MarkdownExporter.Render(restoredSelection) == selectedReport,
         "SQLite failed to preserve the ordered comparison independently of the active editing group.");
     Console.WriteLine("PASS  SQLite empty/legacy/new plans, custom PlanGroups and comparison, immutable save and export snapshots, second-process reload");
+    var trial = Studio.New("预制案例 · Test");
+    trial = trial with { Design = new DesignPreset(trial.Design!).Apply(trial.Design!) };
+    await store.SaveAsync(trial);
+    var reopened = Studio.Upgrade((await reloadStore.LoadAsync(trial.Id))!);
+    SameBoard(reopened.Design!.Active(), trial.Design!.Active());
+    Check(reopened.Design!.AllGroups().Length == 2 && reopened.Design.A.Nodes.Length == 0, "Lost preset source");
+    Console.WriteLine("PASS  Preset copy persists with original and active group intact");
     if (args is ["--sample", var output])
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);

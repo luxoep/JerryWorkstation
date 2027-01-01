@@ -5,7 +5,7 @@ public enum RouteState { SameZone, CrossZone, Pending }
 public readonly record struct RouteCounts(int SameZone, int CrossZone, int Pending)
 {
     public int Total => SameZone + CrossZone + Pending;
-    public string Summary => $"同区 {SameZone} · 跨区 {CrossZone} · 待分配 {Pending}";
+    public string Summary => (Loc.English ? $"Local {SameZone} · Cross-zone {CrossZone} · Pending {Pending}" : $"同区 {SameZone} · 跨区 {CrossZone} · 待分配 {Pending}");
 }
 
 public static class DeploymentRoutes
@@ -16,9 +16,9 @@ public static class DeploymentRoutes
 
     public static string Caption(this RouteState state) => state switch
     {
-        RouteState.SameZone => "同区",
-        RouteState.CrossZone => "跨区",
-        RouteState.Pending => "待分配",
+        RouteState.SameZone => Loc.Pick("同区", "Same zone"),
+        RouteState.CrossZone => Loc.Pick("跨区", "Cross-zone"),
+        RouteState.Pending => Loc.Pick("待分配", "Pending"),
         _ => throw new ArgumentOutOfRangeException(nameof(state))
     };
 

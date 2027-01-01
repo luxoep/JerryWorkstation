@@ -47,7 +47,7 @@ internal sealed class ComparisonPage : StudioPage
             Padding = new Thickness(10, 4, 8, 4),
             VerticalAlignment = VerticalAlignment.Center
         };
-        AutomationProperties.SetName(_leftCombo, "左侧对比方案");
+        AutomationProperties.SetName(_leftCombo, Loc.Pick("左侧对比方案", "Left design"));
         _leftCombo.SelectionChanged += (_, _) =>
         {
             if (_syncingSelectors || _leftCombo.SelectedItem is not GroupOption opt) return;
@@ -63,14 +63,14 @@ internal sealed class ComparisonPage : StudioPage
             Padding = new Thickness(10, 4, 8, 4),
             VerticalAlignment = VerticalAlignment.Center
         };
-        AutomationProperties.SetName(_rightCombo, "右侧对比方案");
+        AutomationProperties.SetName(_rightCombo, Loc.Pick("右侧对比方案", "Right design"));
         _rightCombo.SelectionChanged += (_, _) =>
         {
             if (_syncingSelectors || _rightCombo.SelectedItem is not GroupOption opt) return;
             SelectSide(opt.Id, false);
         };
 
-        _copyButton = CompactAction("左侧复制到右侧", () =>
+        _copyButton = CompactAction(Loc.Pick("左侧复制到右侧", "Copy left to right"), () =>
         {
             if (_leftGroupId is not null && _rightGroupId is not null && _leftGroupId != _rightGroupId)
                 Shell.CopyGroupConfirm(_leftGroupId, _rightGroupId);
@@ -78,7 +78,7 @@ internal sealed class ComparisonPage : StudioPage
 
         var heading = Columns(10,
             (-1, Row(10,
-                Txt("方案对比", 20, White, true),
+                Txt(Loc.Pick("方案对比", "Compare"), 20, White, true),
                 _leftCombo,
                 Single("vs", 12.5, Muted, true),
                 _rightCombo)),
@@ -98,7 +98,7 @@ internal sealed class ComparisonPage : StudioPage
 
         _singleBanner = Card(Row(10,
             Ui.Symbol("\uE946", 15, Aqua),
-            Txt("当前只有 1 个方案分组。在右侧全局购物车点击「+」新建第二个自定义分组后即可并排对比。", 12.5, White, true)),
+            Txt(Loc.Pick("当前只有 1 个方案分组。在右侧全局购物车点击「+」新建第二个自定义分组后即可并排对比。", "Select + in the cart to add a second group for comparison."), 12.5, White, true)),
             12, 14, 0xE6EAF4FF);
         _singleBanner.BorderBrush = Brush(0x36096ADE);
         _singleBanner.Visibility = Visibility.Collapsed;
@@ -133,7 +133,7 @@ internal sealed class ComparisonPage : StudioPage
         if (Design.AllGroups().Length < 2) return;
         var next = Design.SelectComparison(id, leftSide);
         if (!ReferenceEquals(next, Design))
-            Shell.ChangeDesign(next, "对比方案已同步到导出和演示");
+            Shell.ChangeDesign(next, Loc.Pick("对比方案已同步到导出和演示", "Presentation and report comparison updated"));
     }
 
     protected override void Refresh()
@@ -146,7 +146,7 @@ internal sealed class ComparisonPage : StudioPage
         _leftGroupId = left.Id;
         _rightGroupId = selection?.Id;
         _leftCombo.IsEnabled = _rightCombo.IsEnabled = selection is not null;
-        _rightCombo.PlaceholderText = "待添加方案";
+        _rightCombo.PlaceholderText = Loc.Pick("待添加方案", "Add a group");
         SyncSelectors(groups);
 
         bool singleGroup = groups.Length < 2;
@@ -173,11 +173,11 @@ internal sealed class ComparisonPage : StudioPage
         }
 
         var diff = DesignDiff.Compare(left.Board, right.Board);
-        _statShared.Text = $"共用组件 {diff.Shared.Length}";
-        _statOnlyLeft.Text = $"仅 {left.Name} {diff.OnlyA.Length}";
-        _statOnlyRight.Text = $"仅 {right.Name} {diff.OnlyB.Length}";
-        _statSharedEdges.Text = $"共用连线 {diff.SharedEdges.Length}";
-        _statMoved.Text = $"部署差异 {diff.Moved.Length}";
+        _statShared.Text = (Loc.English ? $"Shared {diff.Shared.Length}" : $"共用组件 {diff.Shared.Length}");
+        _statOnlyLeft.Text = (Loc.English ? $"{left.Name} only · {diff.OnlyA.Length}" : $"仅 {left.Name} {diff.OnlyA.Length}");
+        _statOnlyRight.Text = (Loc.English ? $"{right.Name} only · {diff.OnlyB.Length}" : $"仅 {right.Name} {diff.OnlyB.Length}");
+        _statSharedEdges.Text = (Loc.English ? $"Shared links {diff.SharedEdges.Length}" : $"共用连线 {diff.SharedEdges.Length}");
+        _statMoved.Text = (Loc.English ? $"Moved {diff.Moved.Length}" : $"部署差异 {diff.Moved.Length}");
 
         bool updateGlass = _lastGlass != Shell.Glass;
         _panelLeft.Update(left, diff, singlePreview: sameGroup, Shell.Plan, updateGlass, Shell.Glass);
@@ -255,12 +255,12 @@ internal sealed class ComparisonPage : StudioPage
 
             _emptyText = Txt("", 13, Muted);
             _nodesPanel = Stack(8);
-            _edgesEmptyText = Txt("此方案尚未绘制连线。", 12.5, Muted);
+            _edgesEmptyText = Txt(Loc.Pick("此方案尚未绘制连线。", "No links in this design."), 12.5, Muted);
             _edgesPanel = Stack(8);
-            _checksEmptyText = Txt("当前无待核对项。", 12.5, Muted);
+            _checksEmptyText = Txt(Loc.Pick("当前无待核对项。", "No open checks."), 12.5, Muted);
             _checksPanel = Stack(8);
-            _filledPanel = Stack(10, _nodesPanel, Line(), Txt("架构连线", 14, White, true),
-                _edgesEmptyText, _edgesPanel, Line(), Txt("工作台核对项", 14, White, true),
+            _filledPanel = Stack(10, _nodesPanel, Line(), Txt(Loc.Pick("架构连线", "Architecture links"), 14, White, true),
+                _edgesEmptyText, _edgesPanel, Line(), Txt(Loc.Pick("工作台核对项", "Design checks"), 14, White, true),
                 _checksEmptyText, _checksPanel);
 
             var content = Stack(10, _emptyText, _filledPanel);
@@ -272,8 +272,8 @@ internal sealed class ComparisonPage : StudioPage
             if (updateGlass) Card.Background = Ui.Glass(glass);
             _title.Text = group.Name;
             var board = group.Board;
-            _summary.Text = $"{board.Nodes.Length} 个组件 · {board.Edges.Length} 条连线";
-            _emptyText.Text = $"{group.Name} 还没有组件。可复制其他分组，或在右侧全局购物车挑选技术。";
+            _summary.Text = (Loc.English ? $"{board.Nodes.Length} nodes · {board.Edges.Length} links" : $"{board.Nodes.Length} 个组件 · {board.Edges.Length} 条连线");
+            _emptyText.Text = (Loc.English ? $"{group.Name} is empty. Copy another design or add components from Catalog." : $"{group.Name} 还没有组件。可复制其他分组，或在右侧全局购物车挑选技术。");
 
             if (board.Nodes.Length == 0)
             {
@@ -297,7 +297,7 @@ internal sealed class ComparisonPage : StudioPage
                 }
                 var common = diff.Shared.Contains(n.Id);
                 var changed = !singlePreview && diff.Moved.Contains(n.Id);
-                var tag = singlePreview ? "当前" : changed ? "部署不同" : common ? "共用" : $"仅 {group.Name}";
+                var tag = singlePreview ? Loc.Pick("当前", "Current") : changed ? Loc.Pick("部署不同", "Moved") : common ? Loc.Pick("共用", "Shared") : (Loc.English ? $"{group.Name} only" : $"仅 {group.Name}");
                 uint tagColor = singlePreview ? _color : changed ? 0xff994f09u : common ? Muted : _color;
                 row.Update(group.Id, n.Location, changed ? 0xff994f09u : Muted, tag, tagColor);
                 if (sameNodes && !ReferenceEquals(_nodesPanel.Children[i], row.Card))
@@ -317,7 +317,7 @@ internal sealed class ComparisonPage : StudioPage
             {
                 var edge = board.Edges[i];
                 bool same = diff.SharedEdges.Contains(edge);
-                string edgeTag = singlePreview ? "当前" : same ? "共用" : $"仅 {group.Name}";
+                string edgeTag = singlePreview ? Loc.Pick("当前", "Current") : same ? Loc.Pick("共用", "Shared") : (Loc.English ? $"{group.Name} only" : $"仅 {group.Name}");
                 uint edgeTagColor = singlePreview ? _color : same ? Muted : _color;
                 _edgePool[i].Update(Studio.EdgeText(edge), edgeTag, edgeTagColor);
             }
@@ -352,7 +352,7 @@ internal sealed class ComparisonPage : StudioPage
                 _tagChip = CompactChip("", Muted);
                 _tagLabel = (TextBlock)_tagChip.Child;
 
-                var infoBtn = Round("\uE946", "查看 " + info.Name + " 依据", () => shell.InspectIn(info.Id, _groupId));
+                var infoBtn = Round("\uE946", Loc.Pick("查看 ", "View ") + info.Name + Loc.Pick(" 依据", " source"), () => shell.InspectIn(info.Id, _groupId));
                 infoBtn.Width = infoBtn.Height = 28;
                 infoBtn.CornerRadius = new CornerRadius(14);
                 if (infoBtn.Content is FontIcon icon) icon.FontSize = 13;
@@ -367,7 +367,7 @@ internal sealed class ComparisonPage : StudioPage
             public void Update(string groupId, string location, uint locationColor, string tag, uint tagColor)
             {
                 _groupId = groupId;
-                _location.Text = location;
+                _location.Text = Loc.Place(location);
                 _location.Foreground = Brush(locationColor);
                 _tagLabel.Text = tag;
                 _tagLabel.Foreground = Brush(tagColor);

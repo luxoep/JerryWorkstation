@@ -30,6 +30,7 @@ internal sealed class GlobalCartPane : UserControl
     private readonly Dictionary<string, CartItemRow> _rowPool = new();
     private readonly TextBlock _reqSummary = Single("", 11.5, Muted);
     private readonly Button _reviewBtn;
+    private readonly Button _previewButton;
     private readonly TextBlock _reviewLabel;
     private readonly StackPanel _reviewList = Stack(6);
     private readonly Flyout _reviewFlyout;
@@ -44,12 +45,13 @@ internal sealed class GlobalCartPane : UserControl
     private string? _lastActiveGroupId;
     private int _lastActiveGroupIndex = -1;
 
-    internal GlobalCartPane(MainWindow shell)
+    internal GlobalCartPane(MainWindow shell, GlobalCartPane? previous = null)
     {
+        _lastMove = previous?._lastMove;
         _shell = shell;
         Width = 278;
 
-        _totalText = Single("0 项", 11, Aqua, true);
+        _totalText = Single(Loc.Pick("0 项", "0 items"), 11, Aqua, true);
         _totalBadge = new Border
         {
             Background = Brush(0x1c0866c5),
@@ -59,55 +61,55 @@ internal sealed class GlobalCartPane : UserControl
             Child = _totalText
         };
 
-        var collapseBtn = Round("\uE76C", "收起购物车", () => _shell.SetGlobalCartOpen(false));
+        var collapseBtn = Round("\uE76C", Loc.Pick("收起购物车", "Collapse cart"), () => _shell.SetGlobalCartOpen(false));
         collapseBtn.Width = collapseBtn.Height = 24;
         collapseBtn.CornerRadius = new CornerRadius(12);
         collapseBtn.Content = Symbol("\uE76C", 11);
 
         var header = Columns(6,
             (0, Symbol("\uE7BF", 14, Aqua)),
-            (-1, Single("全局购物车", 14, White, true)),
+            (-1, Single(Loc.Pick("全局购物车", "Project cart"), 14, White, true)),
             (0, _totalBadge),
             (0, collapseBtn));
 
-        _addGroupBtn = CompactIconButton("\uE710", "新建分组");
-        _addGroupBtn.Click += (_, _) => ShowNameFlyout(_addGroupBtn, "新建方案分组", "", "例如：内网 Web 方案", name =>
+        _addGroupBtn = CompactIconButton("\uE710", Loc.Pick("新建分组", "New group"));
+        _addGroupBtn.Click += (_, _) => ShowNameFlyout(_addGroupBtn, Loc.Pick("新建方案分组", "New design group"), "", Loc.Pick("例如：内网 Web 方案", "e.g. Internal web app"), name =>
         {
             if (_shell.Design.AllGroups().Any(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)))
-                return "已存在同名分组。";
-            _shell.ChangeDesign(_shell.Design.AddGroup(name), $"已新建分组「{name}」");
+                return Loc.Pick("已存在同名分组。", "This group name is taken.");
+            _shell.ChangeDesign(_shell.Design.AddGroup(name), (Loc.English ? $"Created {name}" : $"已新建分组「{name}」"));
             return null;
         });
 
-        _manageGroupBtn = CompactIconButton("\uE712", "管理当前分组");
+        _manageGroupBtn = CompactIconButton("\uE712", Loc.Pick("管理当前分组", "Manage current group"));
 
-        _renameItem = new MenuFlyoutItem { Text = "重命名…", Icon = Symbol("\uE8AC", 13) };
-        _duplicateItem = new MenuFlyoutItem { Text = "复制为新分组…", Icon = Symbol("\uE8C8", 13) };
-        _deleteItem = new MenuFlyoutItem { Text = "删除此分组", Icon = Symbol("\uE74D", 13) };
+        _renameItem = new MenuFlyoutItem { Text = Loc.Pick("重命名…", "Rename…"), Icon = Symbol("\uE8AC", 13) };
+        _duplicateItem = new MenuFlyoutItem { Text = Loc.Pick("复制为新分组…", "Duplicate group…"), Icon = Symbol("\uE8C8", 13) };
+        _deleteItem = new MenuFlyoutItem { Text = Loc.Pick("删除此分组", "Delete group"), Icon = Symbol("\uE74D", 13) };
 
         _renameItem.Click += (_, _) =>
         {
             var group = _shell.Design.ActiveGroup();
-            DispatcherQueue.TryEnqueue(() => ShowNameFlyout(_manageGroupBtn, $"重命名「{group.Name}」", group.Name, "输入分组名称", name =>
+            DispatcherQueue.TryEnqueue(() => ShowNameFlyout(_manageGroupBtn, (Loc.English ? $"Rename {group.Name}" : $"重命名「{group.Name}」"), group.Name, Loc.Pick("输入分组名称", "Group name"), name =>
             {
                 if (_shell.Design.AllGroups().Any(g => g.Id != group.Id && string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)))
-                    return "已存在同名分组。";
-                _shell.ChangeDesign(_shell.Design.RenameGroup(group.Id, name), $"已重命名为「{name}」");
+                    return Loc.Pick("已存在同名分组。", "This group name is taken.");
+                _shell.ChangeDesign(_shell.Design.RenameGroup(group.Id, name), (Loc.English ? $"Renamed to {name}" : $"已重命名为「{name}」"));
                 return null;
             }));
         };
         _duplicateItem.Click += (_, _) =>
         {
             var group = _shell.Design.ActiveGroup();
-            var suffix = " 副本";
+            var suffix = Loc.Pick(" 副本", " copy");
             var suggested = group.Name.Length + suffix.Length <= 30
                 ? group.Name + suffix
                 : group.Name[..(30 - suffix.Length)] + suffix;
-            DispatcherQueue.TryEnqueue(() => ShowNameFlyout(_manageGroupBtn, "复制为新分组", suggested, "输入新分组名称", name =>
+            DispatcherQueue.TryEnqueue(() => ShowNameFlyout(_manageGroupBtn, Loc.Pick("复制为新分组", "Duplicate group"), suggested, Loc.Pick("输入新分组名称", "New group name"), name =>
             {
                 if (_shell.Design.AllGroups().Any(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)))
-                    return "已存在同名分组。";
-                _shell.ChangeDesign(_shell.Design.DuplicateGroup(group.Id, name), $"已复制为「{name}」");
+                    return Loc.Pick("已存在同名分组。", "This group name is taken.");
+                _shell.ChangeDesign(_shell.Design.DuplicateGroup(group.Id, name), (Loc.English ? $"Copied as {name}" : $"已复制为「{name}」"));
                 return null;
             }));
         };
@@ -125,15 +127,15 @@ internal sealed class GlobalCartPane : UserControl
         {
             var groups = _shell.Design.AllGroups();
             var active = _shell.Design.ActiveGroup();
-            _renameItem.Text = $"重命名「{active.Name}」…";
+            _renameItem.Text = (Loc.English ? $"Rename {active.Name}…" : $"重命名「{active.Name}」…");
             _deleteItem.IsEnabled = groups.Length > 1;
         };
 
         _manageGroupBtn.Flyout = groupMenu;
 
-        _undoMoveBtn = CompactAction("撤销移动", "\uE7A7", UndoMove);
+        _undoMoveBtn = CompactAction(Loc.Pick("撤销移动", "Undo move"), "\uE7A7", UndoMove);
         _undoMoveBtn.Visibility = Visibility.Collapsed;
-        ToolTipService.SetToolTip(_undoMoveBtn, "恢复上次移动前的组件、位置和连线。编辑方案后失效。");
+        ToolTipService.SetToolTip(_undoMoveBtn, Loc.Pick("恢复上次移动前的组件、位置和连线。编辑方案后失效。", "Restore components, locations and links before your next edit."));
         var groupBarHeader = Columns(5,
             (-1, _groupCount),
             (0, _undoMoveBtn),
@@ -152,7 +154,7 @@ internal sealed class GlobalCartPane : UserControl
 
         var groupSection = Stack(6, groupBarHeader, groupScroller);
 
-        _emptyBanner = Txt("当前分组暂无组件，可在左侧浏览适用方向后加入。", 12, Muted);
+        _emptyBanner = Txt(Loc.Pick("当前分组暂无组件，可在左侧浏览适用方向后加入。", "Browse the catalog and add components to this group."), 12, Muted);
         _emptyBanner.Margin = new Thickness(4, 10, 4, 10);
 
         var itemsHost = Stack(4, _emptyBanner, _itemsPanel);
@@ -167,10 +169,10 @@ internal sealed class GlobalCartPane : UserControl
             Margin = new Thickness(0, 0, -6, 0)
         };
 
-        var editReqBtn = CompactIconButton("\uE70F", "编辑项目需求");
+        var editReqBtn = CompactIconButton("\uE70F", Loc.Pick("编辑项目需求", "Edit requirements"));
         editReqBtn.Click += (_, _) => _shell.EditDetails();
 
-        _reviewLabel = Single("0 项核对", 11, Muted, true);
+        _reviewLabel = Single(Loc.Pick("0 项核对", "Checks · 0"), 11, Muted, true);
         _reviewFlyout = new Flyout
         {
             Placement = FlyoutPlacementMode.TopEdgeAlignedLeft,
@@ -178,7 +180,7 @@ internal sealed class GlobalCartPane : UserControl
             {
                 Spacing = 8,
                 MaxWidth = 280,
-                Children = { Single("工作台核对项", 13, White, true), _reviewList }
+                Children = { Single(Loc.Pick("工作台核对项", "Design checks"), 13, White, true), _reviewList }
             }
         };
         _reviewBtn = new Button
@@ -192,13 +194,18 @@ internal sealed class GlobalCartPane : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             Flyout = _reviewFlyout
         };
-        AutomationProperties.SetName(_reviewBtn, "工作台核对项");
+        AutomationProperties.SetName(_reviewBtn, Loc.Pick("工作台核对项", "Design checks"));
 
-        var canvasBtn = CompactAction("画布", "\uE71B", () => _shell.Go(Section.Canvas));
-        var compareBtn = CompactAction("对比", "\uE8AB", () => _shell.Go(Section.Compare));
+        var canvasBtn = CompactAction(Loc.Pick("画布", "Canvas"), "\uE71B", () => _shell.Go(Section.Canvas));
+        var compareBtn = CompactAction(Loc.Pick("对比", "Compare"), "\uE8AB", () => _shell.Go(Section.Compare));
 
+        _previewButton = ActionButton("", _shell.PreviewPresets, "\uE8BD", true);
+        _previewButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _previewButton.HorizontalContentAlignment = HorizontalAlignment.Center;
+        _previewButton.CornerRadius = new CornerRadius(14);
         var footer = Stack(8,
             Line(),
+            _previewButton,
             Columns(6, (-1, _reqSummary), (0, editReqBtn)),
             Columns(6, (-1, _reviewBtn), (0, canvasBtn), (0, compareBtn)));
 
@@ -249,12 +256,12 @@ internal sealed class GlobalCartPane : UserControl
         var active = design.ActiveGroup();
         int total = design.TotalComponents();
 
-        _totalText.Text = $"{total} 项";
+        _totalText.Text = Loc.English ? (total == 1 ? "1 item" : $"{total} items") : $"{total} 项";
         bool room = design.CanAddGroup();
-        _groupCount.Text = $"方案分组  {groups.Length}/{WorkspaceDesign.MaxGroups}";
+        _groupCount.Text = (Loc.English ? $"Groups  {groups.Length}/{WorkspaceDesign.MaxGroups}" : $"方案分组  {groups.Length}/{WorkspaceDesign.MaxGroups}");
         _addGroupBtn.IsEnabled = _duplicateItem.IsEnabled = room;
-        _duplicateItem.Text = room ? "复制为新分组…" : $"已达 {WorkspaceDesign.MaxGroups} 组上限";
-        string hint = room ? "新建分组" : $"最多 {WorkspaceDesign.MaxGroups} 组。删除一个分组后可以继续新建或复制。";
+        _duplicateItem.Text = room ? Loc.Pick("复制为新分组…", "Duplicate group…") : (Loc.English ? $"Limit of {WorkspaceDesign.MaxGroups} groups reached" : $"已达 {WorkspaceDesign.MaxGroups} 组上限");
+        string hint = room ? Loc.Pick("新建分组", "New group") : (Loc.English ? $"Remove a group before adding or copying another. Maximum {WorkspaceDesign.MaxGroups}." : $"最多 {WorkspaceDesign.MaxGroups} 组。删除一个分组后可以继续新建或复制。");
         ToolTipService.SetToolTip(_addGroupBtn, hint);
         ToolTipService.SetToolTip(_groupCount, hint);
         AutomationProperties.SetName(_addGroupBtn, hint);
@@ -305,7 +312,7 @@ internal sealed class GlobalCartPane : UserControl
                 if (id == _shell.Design.ActiveGroup().Id) return;
                 var target = _shell.Design.FindGroup(id);
                 if (target is null) return;
-                _shell.ChangeDesign(_shell.Design.SelectGroup(id), $"已切换至「{target.Name}」");
+                _shell.ChangeDesign(_shell.Design.SelectGroup(id), (Loc.English ? $"Switched to {target.Name}" : $"已切换至「{target.Name}」"));
             };
             _groupPills.Add(pill);
             _groupsPanel.Children.Add(pill);
@@ -327,13 +334,13 @@ internal sealed class GlobalCartPane : UserControl
             pill.Content = Single($"{group.Name} ({group.Board.Nodes.Length})", 11.5, active ? 0xff096adeu : White, true);
             pill.Background = Brush(active ? 0x1f096adeu : 0xaaffffffu);
             pill.BorderBrush = Brush(active ? 0x70096adeu : 0x22163868u);
-            AutomationProperties.SetName(pill, $"{group.Name}，{group.Board.Nodes.Length} 项");
+            AutomationProperties.SetName(pill, (Loc.English ? $"{group.Name}, {group.Board.Nodes.Length} items" : $"{group.Name}，{group.Board.Nodes.Length} 项"));
         }
     }
 
     private void SyncItems(PlanGroup[] groups, PlanGroup active)
     {
-        var nodes = active.Board.Nodes;
+        var nodes = active.Board.Nodes.OrderBy(n => Knowledge.Order(n.Id)).ToArray();
         _emptyBanner.Visibility = nodes.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         int activeIndex = Array.FindIndex(groups, g => g.Id == active.Id);
@@ -352,8 +359,20 @@ internal sealed class GlobalCartPane : UserControl
             _renderedNodeOrder = ids;
         }
 
+        string? previousCategory = null;
         foreach (var node in nodes)
         {
+            if (orderChanged)
+            {
+                var tech = Studio.Info(node.Id);
+                if (previousCategory != tech.Category)
+                {
+                    var heading = Single(tech.Category, 11.5, ColorOf(tech.Icon), true);
+                    heading.Margin = new Thickness(5, previousCategory == null ? 0 : 4, 0, 0);
+                    _itemsPanel.Children.Add(heading);
+                    previousCategory = tech.Category;
+                }
+            }
             if (!_rowPool.TryGetValue(node.Id, out var row))
             {
                 row = new CartItemRow(this, Studio.Info(node.Id));
@@ -371,16 +390,20 @@ internal sealed class GlobalCartPane : UserControl
 
     private void SyncFooter(ProjectPlan plan, DesignBoard board)
     {
+        var label = board.Nodes.Length == 0 ? Loc.Pick("浏览预制示例", "Explore starters")
+            : Loc.English ? $"Preview stack · {board.Nodes.Length}" : $"预览选型效果 · {board.Nodes.Length} 项";
+        ((TextBlock)((StackPanel)_previewButton.Content).Children[1]).Text = label;
+        AutomationProperties.SetName(_previewButton, label);
         var parts = new List<string>(5)
         {
-            $"{plan.Users} 人",
-            plan.Intranet ? "仅内网" : "未限定内网",
-            plan.WindowsServer ? "已有 Windows Server" : "未确认 Windows Server"
+            (Loc.English ? $"{plan.Users} users" : $"{plan.Users} 人"),
+            plan.Intranet ? Loc.Pick("仅内网", "Intranet only") : Loc.Pick("未限定内网", "No intranet restriction"),
+            plan.WindowsServer ? Loc.Pick("已有 Windows Server", "Windows Server available") : Loc.Pick("未确认 Windows Server", "Windows Server unconfirmed")
         };
         _reqSummary.Text = string.Join(" · ", parts);
-        if (plan.Mobile) parts.Add("手机");
-        if (plan.Offline) parts.Add("离线");
-        if (plan.Realtime) parts.Add("实时");
+        if (plan.Mobile) parts.Add(Loc.Pick("手机", "Mobile"));
+        if (plan.Offline) parts.Add(Loc.Pick("离线", "Offline"));
+        if (plan.Realtime) parts.Add(Loc.Pick("实时", "Real time"));
         var full = string.Join(" · ", parts);
         AutomationProperties.SetName(_reqSummary, full);
         ToolTipService.SetToolTip(_reqSummary, full);
@@ -391,21 +414,21 @@ internal sealed class GlobalCartPane : UserControl
         uint accent = hasWarnings ? 0xff994f09u : Muted;
         icon.Foreground = Brush(accent);
         _reviewLabel.Foreground = Brush(accent);
-        _reviewLabel.Text = board.Nodes.Length == 0 ? "核对项" : $"{checks.Length} 项核对";
+        _reviewLabel.Text = board.Nodes.Length == 0 ? Loc.Pick("核对项", "Checks") : (Loc.English ? $"Checks · {checks.Length}" : $"{checks.Length} 项核对");
         _reviewBtn.Background = Brush(hasWarnings ? 0x1a994f09u : 0x99ffffffu);
         _reviewBtn.BorderBrush = Brush(hasWarnings ? 0x40994f09u : 0x22163868u);
 
         _reviewList.Children.Clear();
         if (checks.Length == 0)
         {
-            _reviewList.Children.Add(Txt("当前未触发待核对项。上线前仍需实测环境与兼容性。", 12, Muted));
+            _reviewList.Children.Add(Txt(Loc.Pick("当前未触发待核对项。上线前仍需实测环境与兼容性。", "No open checks. Verify the target environment and compatibility before launch."), 12, Muted));
         }
         else
         {
             foreach (var check in checks)
                 _reviewList.Children.Add(Txt("• " + check, 12, White));
         }
-        ToolTipService.SetToolTip(_reviewBtn, checks.Length == 0 ? "当前无待核对项" : string.Join("\n", checks));
+        ToolTipService.SetToolTip(_reviewBtn, checks.Length == 0 ? Loc.Pick("当前无待核对项", "No open checks") : string.Join("\n", checks));
     }
 
     private void ShowNameFlyout(FrameworkElement anchor, string title, string initialText, string placeholder, Func<string, string?> onCommit)
@@ -438,8 +461,8 @@ internal sealed class GlobalCartPane : UserControl
             string? message;
             try
             {
-                if (!ReferenceEquals(openedFor, _shell.Design)) message = "方案已更改，请重新打开此菜单。";
-                else if (trimmed.Length == 0) message = "请输入分组名称。";
+                if (!ReferenceEquals(openedFor, _shell.Design)) message = Loc.Pick("方案已更改，请重新打开此菜单。", "The design changed. Open this menu again.");
+                else if (trimmed.Length == 0) message = Loc.Pick("请输入分组名称。", "Enter a group name.");
                 else message = onCommit(trimmed);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
@@ -456,7 +479,7 @@ internal sealed class GlobalCartPane : UserControl
             flyout.Hide();
         }
 
-        var confirm = ActionButton("确认", Submit, primary: true);
+        var confirm = ActionButton(Loc.Pick("确认", "Confirm"), Submit, primary: true);
         confirm.HorizontalAlignment = HorizontalAlignment.Right;
         input.KeyDown += (_, e) =>
         {
@@ -485,15 +508,15 @@ internal sealed class GlobalCartPane : UserControl
         {
             XamlRoot = XamlRoot,
             RequestedTheme = ElementTheme.Light,
-            Title = $"删除分组「{active.Name}」？",
-            Content = $"将删除该分组及其中的 {active.Board.Nodes.Length} 个组件和关联连线。",
-            PrimaryButtonText = "删除分组",
-            CloseButtonText = "取消",
+            Title = (Loc.English ? $"Delete {active.Name}?" : $"删除分组「{active.Name}」？"),
+            Content = (Loc.English ? $"This removes the group, its {active.Board.Nodes.Length} components and their links." : $"将删除该分组及其中的 {active.Board.Nodes.Length} 个组件和关联连线。"),
+            PrimaryButtonText = Loc.Pick("删除分组", "Delete group"),
+            CloseButtonText = Loc.Pick("取消", "Cancel"),
             DefaultButton = ContentDialogButton.Close
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         if (!ReferenceEquals(_shell.Design, design)) return;
-        _shell.ChangeDesign(design.RemoveGroup(active.Id), $"已删除分组「{active.Name}」");
+        _shell.ChangeDesign(design.RemoveGroup(active.Id), (Loc.English ? $"Deleted {active.Name}" : $"已删除分组「{active.Name}」"));
     }
 
     private async Task TransferAsync(WorkspaceDesign design, ComponentInfo info, string sourceId, PlanGroup target, bool move)
@@ -503,7 +526,7 @@ internal sealed class GlobalCartPane : UserControl
         if (source is null || !source.Board.Has(info.Id) || source.Id == target.Id) return;
         if (!move)
         {
-            _shell.ChangeDesign(design.CopyItemToGroup(info.Id, target.Id), $"已将 {info.Name} 复制到「{target.Name}」");
+            _shell.ChangeDesign(design.CopyItemToGroup(info.Id, target.Id), (Loc.English ? $"Copied {info.Name} to {target.Name}" : $"已将 {info.Name} 复制到「{target.Name}」"));
             return;
         }
 
@@ -514,10 +537,10 @@ internal sealed class GlobalCartPane : UserControl
             {
                 XamlRoot = XamlRoot,
                 RequestedTheme = ElementTheme.Light,
-                Title = $"移动 {info.Name} 到「{target.Name}」？",
-                Content = $"「{source.Name}」中的 {count} 条关联连线将被移除。组件会保留部署位置。若要保留原方案，请取消并使用复制。",
-                PrimaryButtonText = "移动并移除连线",
-                CloseButtonText = "取消",
+                Title = (Loc.English ? $"Move {info.Name} to {target.Name}?" : $"移动 {info.Name} 到「{target.Name}」？"),
+                Content = (Loc.English ? $"This removes {count} links in {source.Name}. The deployment location stays with the component. To keep the original design, cancel and use Copy." : $"「{source.Name}」中的 {count} 条关联连线将被移除。组件会保留部署位置。若要保留原方案，请取消并使用复制。"),
+                PrimaryButtonText = Loc.Pick("移动并移除连线", "Move and remove links"),
+                CloseButtonText = Loc.Pick("取消", "Cancel"),
                 DefaultButton = ContentDialogButton.Close
             };
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
@@ -526,7 +549,7 @@ internal sealed class GlobalCartPane : UserControl
         var next = design.MoveItemToGroup(info.Id, source.Id, target.Id, allowDisconnect: count > 0);
         if (ReferenceEquals(next, design)) return;
         _lastMove = (_shell.Plan.Id, design, next);
-        _shell.ChangeDesign(next, $"已将 {info.Name} 移至「{target.Name}」");
+        _shell.ChangeDesign(next, (Loc.English ? $"Moved {info.Name} to {target.Name}" : $"已将 {info.Name} 移至「{target.Name}」"));
     }
 
     private void UndoMove()
@@ -534,7 +557,7 @@ internal sealed class GlobalCartPane : UserControl
         if (_shell.IsPresenting || _lastMove is not { } move || move.Project != _shell.Plan.Id ||
             !ReferenceEquals(move.After, _shell.Design)) return;
         _lastMove = null;
-        _shell.ChangeDesign(move.Before, "已撤销跨组移动，恢复原有组件、位置和连线");
+        _shell.ChangeDesign(move.Before, Loc.Pick("已撤销跨组移动，恢复原有组件、位置和连线", "Move undone. Components, locations and links restored."));
     }
 
     private static Button CompactIconButton(string glyph, string tooltip)
@@ -559,7 +582,7 @@ internal sealed class GlobalCartPane : UserControl
     private static Button CompactAction(string label, string glyph, Action fn)
     {
         var btn = ActionButton(label, fn, glyph);
-        btn.Padding = new Thickness(9, 4, 9, 4);
+        btn.Padding = Loc.English ? new Thickness(5, 4, 5, 4) : new Thickness(9, 4, 9, 4);
         btn.CornerRadius = new CornerRadius(10);
         if (btn.Content is StackPanel row && row.Children.Count == 2)
         {
@@ -589,13 +612,13 @@ internal sealed class GlobalCartPane : UserControl
             var name = Single(info.Name, 12.5, White, true);
             _location = Single("", 10.5, Muted);
 
-            var inspectItem = new MenuFlyoutItem { Text = "查看依据", Icon = Symbol("\uE946", 13) };
+            var inspectItem = new MenuFlyoutItem { Text = Loc.Pick("查看依据", "View source"), Icon = Symbol("\uE946", 13) };
             inspectItem.Click += (_, _) => _owner._shell.InspectIn(_info.Id, _groupId);
 
-            _moveSub = new MenuFlyoutSubItem { Text = "移动到其他分组…", Icon = Symbol("\uE8DE", 13) };
-            _copySub = new MenuFlyoutSubItem { Text = "复制到其他分组…", Icon = Symbol("\uE8C8", 13) };
+            _moveSub = new MenuFlyoutSubItem { Text = Loc.Pick("移动到其他分组…", "Move to group…"), Icon = Symbol("\uE8DE", 13) };
+            _copySub = new MenuFlyoutSubItem { Text = Loc.Pick("复制到其他分组…", "Copy to group…"), Icon = Symbol("\uE8C8", 13) };
 
-            var removeItem = new MenuFlyoutItem { Text = "移除", Icon = Symbol("\uE74D", 13) };
+            var removeItem = new MenuFlyoutItem { Text = Loc.Pick("移除", "Remove"), Icon = Symbol("\uE74D", 13) };
             removeItem.Click += (_, _) => _owner._shell.RemoveFromGroup(_groupId, _info.Id);
 
             _menu = new MenuFlyout
@@ -621,8 +644,8 @@ internal sealed class GlobalCartPane : UserControl
                 Flyout = _menu,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            AutomationProperties.SetName(moreBtn, $"操作 {info.Name}");
-            ToolTipService.SetToolTip(moreBtn, "组件操作");
+            AutomationProperties.SetName(moreBtn, (Loc.English ? $"Actions for {info.Name}" : $"操作 {info.Name}"));
+            ToolTipService.SetToolTip(moreBtn, Loc.Pick("组件操作", "Component actions"));
 
             var infoArea = Columns(8, (0, Mark(info, 24)), (-1, Stack(1, name, _location)));
             infoArea.Tapped += (_, _) => _owner._shell.InspectIn(_info.Id, _groupId);
@@ -654,7 +677,7 @@ internal sealed class GlobalCartPane : UserControl
         public void Update(DesignNode node, string groupId)
         {
             _groupId = groupId;
-            _location.Text = node.Location == Studio.Unassigned ? "待分配部署位置" : node.Location;
+            _location.Text = node.Location == Studio.Unassigned ? Loc.Pick("待分配部署位置", "Unassigned") : Loc.Place(node.Location);
         }
 
         private void PopulateTargetGroups()
@@ -673,7 +696,7 @@ internal sealed class GlobalCartPane : UserControl
                 {
                     var item = new MenuFlyoutItem
                     {
-                        Text = duplicate ? $"{target.Name}（已添加）" : target.Name,
+                        Text = duplicate ? (Loc.English ? $"{target.Name} (already added)" : $"{target.Name}（已添加）") : target.Name,
                         IsEnabled = !duplicate
                     };
                     item.Click += async (_, _) => await _owner._shell.RunCommand(

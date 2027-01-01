@@ -29,6 +29,7 @@ public sealed partial class ArchitectureView : UserControl
     private readonly Dictionary<string, string> _cardLocations = [];
     private readonly List<DesignWire> _wires = [];
     private readonly CanvasHistory _history = new();
+    internal CanvasHistory History => _history;
     private readonly Microsoft.UI.Xaml.Shapes.Line _preview = new()
     {
         IsHitTestVisible = false, Stroke = Brush(0xD3247DC4), StrokeThickness = 2,
@@ -53,9 +54,40 @@ public sealed partial class ArchitectureView : UserControl
         public bool Moving { get; set; }
     }
 
+    private void TranslateCanvas()
+    {
+        AutomationProperties.SetName(ConnectMode, Loc.Pick("连线", "Connect"));
+        ToolTipService.SetToolTip(ConnectMode, Loc.Pick("连线 · 依次选择起点和终点", "Choose the start and end nodes"));
+        ConnectCaption.Text = Loc.Pick("连线", "Connect");
+        AutomationProperties.SetName(ArrangeAction, Loc.Pick("自动排列", "Arrange"));
+        ToolTipService.SetToolTip(ArrangeAction, Loc.Pick("自动排列节点并适应窗口", "Auto-arrange and fit to view"));
+        ArrangeCaption.Text = Loc.Pick("自动排列", "Arrange");
+        AutomationProperties.SetName(EdgeAction, Loc.Pick("管理连线", "Manage links"));
+        ToolTipService.SetToolTip(EdgeAction, Loc.Pick("查看或删除连线", "View or remove links"));
+        ManageTitle.Text = Loc.Pick("管理连线", "Manage links");
+        AutomationProperties.SetName(SnapMode, Loc.Pick("网格吸附", "Snap to grid"));
+        ToolTipService.SetToolTip(SnapMode, Loc.Pick("20px 网格吸附 · 拖动时自动对齐", "Snap to a 20 px grid while dragging"));
+        SnapCaption.Text = Loc.Pick("吸附", "Snap");
+        AutomationProperties.SetName(UndoAction, Loc.Pick("撤销", "Undo"));
+        ToolTipService.SetToolTip(UndoAction, Loc.Pick("撤销  Ctrl+Z", "Undo  Ctrl+Z"));
+        AutomationProperties.SetName(RedoAction, Loc.Pick("重做", "Redo"));
+        ToolTipService.SetToolTip(RedoAction, Loc.Pick("重做  Ctrl+Y", "Redo  Ctrl+Y"));
+        AutomationProperties.SetName(ZoomOutButton, Loc.Pick("缩小", "Zoom out"));
+        ToolTipService.SetToolTip(ZoomOutButton, Loc.Pick("缩小", "Zoom out"));
+        AutomationProperties.SetName(ResetZoomButton, Loc.Pick("重置缩放", "Reset zoom"));
+        ToolTipService.SetToolTip(ResetZoomButton, Loc.Pick("重置为 100%", "Reset to 100%"));
+        AutomationProperties.SetName(ZoomInButton, Loc.Pick("放大", "Zoom in"));
+        ToolTipService.SetToolTip(ZoomInButton, Loc.Pick("放大", "Zoom in"));
+        AutomationProperties.SetName(FitClickButton, Loc.Pick("适应窗口", "Fit to view"));
+        ToolTipService.SetToolTip(FitClickButton, Loc.Pick("适应窗口", "Fit to view"));
+        EmptyTitle.Text = Loc.Pick("画布还是空的", "Empty canvas");
+        EmptyHint.Text = Loc.Pick("在组件库加入技术后，即可拖动节点、绘制连线。", "Add components in Catalog to drag and connect them.");
+    }
+
     public ArchitectureView()
     {
         InitializeComponent();
+        TranslateCanvas();
         Canvas.SetZIndex(_preview, 10000);
         Graph.Children.Add(_preview);
         Graph.PointerMoved += (_, e) =>
@@ -65,6 +97,8 @@ public sealed partial class ArchitectureView : UserControl
         Graph.PointerExited += (_, _) => _preview.Visibility = Visibility.Collapsed;
         Unloaded += (_, _) => CancelDrag();
     }
+
+    internal ArchitectureView(CanvasHistory history) : this() => _history = history;
 
     public void ResetHistory()
     {
@@ -99,7 +133,7 @@ public sealed partial class ArchitectureView : UserControl
         CancelDrag();
         ApplyBoardInternal(_history.Undo());
         UpdateHistoryButtons();
-        Hint.Text = "已撤销";
+        Hint.Text = Loc.Pick("已撤销", "Undone");
         Changed?.Invoke(_board);
     }
 
@@ -109,7 +143,7 @@ public sealed partial class ArchitectureView : UserControl
         CancelDrag();
         ApplyBoardInternal(_history.Redo());
         UpdateHistoryButtons();
-        Hint.Text = "已重做";
+        Hint.Text = Loc.Pick("已重做", "Redone");
         Changed?.Invoke(_board);
     }
 
@@ -177,7 +211,7 @@ public sealed partial class ArchitectureView : UserControl
             if (!_cardLocations.TryGetValue(node.Id, out var loc) || loc != node.Location)
             {
                 var info = Studio.Info(node.Id);
-                ToolTipService.SetToolTip(card, $"{info.Name}  ·  {node.Location}\n{info.Direction}");
+                ToolTipService.SetToolTip(card, $"{info.Name}  ·  {Loc.Place(node.Location)}\n{info.Direction}");
                 _cardLocations[node.Id] = node.Location;
             }
         }
@@ -284,12 +318,12 @@ public sealed partial class ArchitectureView : UserControl
         if (ConnectMode.IsChecked != true) Select(id);
 
         var menu = new MenuFlyout();
-        var inspect = new MenuFlyoutItem { Text = "查看笔记与出处", Icon = new FontIcon { Glyph = "\uE8A5" } };
+        var inspect = new MenuFlyoutItem { Text = Loc.Pick("查看笔记与出处", "View notes and source"), Icon = new FontIcon { Glyph = "\uE8A5" } };
         inspect.Click += (_, _) => Inspect?.Invoke(id);
 
         var connect = new MenuFlyoutItem
         {
-            Text = "从此节点连线",
+            Text = Loc.Pick("从此节点连线", "Connect from here"),
             Icon = new FontIcon { Glyph = "\uE71B" },
             IsEnabled = _board.Nodes.Length >= 2
         };
@@ -302,10 +336,10 @@ public sealed partial class ArchitectureView : UserControl
             SetHint();
         };
 
-        var bringFront = new MenuFlyoutItem { Text = "置顶显示", Icon = new FontIcon { Glyph = "\uE74A" } };
+        var bringFront = new MenuFlyoutItem { Text = Loc.Pick("置顶显示", "Bring to front"), Icon = new FontIcon { Glyph = "\uE74A" } };
         bringFront.Click += (_, _) => Canvas.SetZIndex(card, ++_front);
 
-        var remove = new MenuFlyoutItem { Text = "移除组件", Icon = new SymbolIcon(Symbol.Delete) };
+        var remove = new MenuFlyoutItem { Text = Loc.Pick("移除组件", "Remove component"), Icon = new SymbolIcon(Symbol.Delete) };
         remove.Click += (_, _) => RemoveRequested?.Invoke(id);
 
         menu.Items.Add(inspect);
@@ -488,7 +522,7 @@ public sealed partial class ArchitectureView : UserControl
         var linked = Studio.Connect(_board, _source, id);
         if (linked.Edges.Length == _board.Edges.Length)
         {
-            Hint.Text = id == _source ? "不能连接节点自身，请选择另一个终点。" : "已存在这条连线，请选择另一个终点。";
+            Hint.Text = id == _source ? Loc.Pick("不能连接节点自身，请选择另一个终点。", "Choose a different end node.") : Loc.Pick("已存在这条连线，请选择另一个终点。", "That link already exists. Choose another destination.");
             return;
         }
 
@@ -498,7 +532,7 @@ public sealed partial class ArchitectureView : UserControl
         CommitEdit(linked);
         RefreshWires();
         Select(id);
-        Hint.Text = $"已连接  {Studio.Info(from).Name}  →  {Studio.Info(id).Name}    ·    点击连线可编辑标注或删除";
+        Hint.Text = (Loc.English ? $"Connected  {Studio.Info(from).Name} → {Studio.Info(id).Name}  ·  Click the link to edit or remove it" : $"已连接  {Studio.Info(from).Name}  →  {Studio.Info(id).Name}    ·    点击连线可编辑标注或删除");
         Changed?.Invoke(_board);
     }
 
@@ -546,12 +580,12 @@ public sealed partial class ArchitectureView : UserControl
     {
         bool connectMode = ConnectMode.IsChecked == true;
         Hint.Text = connectMode
-            ? _source == null ? "选择连线起点    ·    按 Esc 或点击空白处取消" : $"从 {Studio.Info(_source).Name} 出发    ·    请选择终点    ·    Esc 取消"
+            ? _source == null ? Loc.Pick("选择连线起点    ·    按 Esc 或点击空白处取消", "Select the start node  ·  Esc or click outside to cancel") : (Loc.English ? $"From {Studio.Info(_source).Name}  ·  Choose a destination  ·  Esc to cancel" : $"从 {Studio.Info(_source).Name} 出发    ·    请选择终点    ·    Esc 取消")
             : _board.Nodes.Length switch
             {
-                0 => "尚未加入组件",
-                1 => "拖动节点调整位置    ·    再加入一个组件即可连线",
-                _ => $"{_board.Nodes.Length} 个节点    ·    拖动调整位置    ·    点击查看详情    ·    点击连线可删除"
+                0 => Loc.Pick("尚未加入组件", "No components yet"),
+                1 => Loc.Pick("拖动节点调整位置    ·    再加入一个组件即可连线", "Drag to move  ·  Add another component to connect"),
+                _ => (Loc.English ? $"{_board.Nodes.Length} nodes  ·  Drag to move  ·  Click a node or link for details" : $"{_board.Nodes.Length} 个节点    ·    拖动调整位置    ·    点击查看详情    ·    点击连线可删除")
             };
         if (_hasDisplayed && _wasConnectMode != connectMode)
             Visuals.Reveal(Hint, 0f, -6f, 200);
@@ -608,9 +642,9 @@ public sealed partial class ArchitectureView : UserControl
     private void ShowWireMenu(DesignEdge edge, Point position)
     {
         var menu = new MenuFlyout();
-        var edit = new MenuFlyoutItem { Text = "编辑标注…", Icon = new FontIcon { Glyph = "\uE70F" } };
+        var edit = new MenuFlyoutItem { Text = Loc.Pick("编辑标注…", "Edit label…"), Icon = new FontIcon { Glyph = "\uE70F" } };
         edit.Click += (_, _) => OpenLabelEditor(edge, position);
-        var remove = new MenuFlyoutItem { Text = $"删除  {EdgeLabel(edge)}", Icon = new SymbolIcon(Symbol.Delete) };
+        var remove = new MenuFlyoutItem { Text = (Loc.English ? $"Remove {EdgeLabel(edge)}" : $"删除  {EdgeLabel(edge)}"), Icon = new SymbolIcon(Symbol.Delete) };
         remove.Click += (_, _) => Disconnect(edge);
         menu.Items.Add(edit);
         menu.Items.Add(remove);
@@ -632,7 +666,7 @@ public sealed partial class ArchitectureView : UserControl
         {
             Text = edge.Label,
             MaxLength = 40,
-            PlaceholderText = "输入连线标注（最多 40 字）"
+            PlaceholderText = Loc.Pick("输入连线标注（最多 40 字）", "Link label (up to 40 characters)")
         };
         var error = new TextBlock
         {
@@ -670,8 +704,8 @@ public sealed partial class ArchitectureView : UserControl
                     RefreshWires();
                 }
                 Hint.Text = string.IsNullOrEmpty(nextEdge.Label)
-                    ? $"已清除连线标注  {EdgeLabel(nextEdge)}"
-                    : $"已更新连线标注  {EdgeLabel(nextEdge)}";
+                    ? (Loc.English ? $"Label cleared  {EdgeLabel(nextEdge)}" : $"已清除连线标注  {EdgeLabel(nextEdge)}")
+                    : (Loc.English ? $"Label updated  {EdgeLabel(nextEdge)}" : $"已更新连线标注  {EdgeLabel(nextEdge)}");
                 flyout.Hide();
                 Changed?.Invoke(_board);
             }
@@ -707,15 +741,15 @@ public sealed partial class ArchitectureView : UserControl
 
         var row1 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         row1.Children.Add(MakeChip("HTTPS / JSON"));
-        row1.Children.Add(MakeChip("SQL 读写"));
-        row1.Children.Add(MakeChip("静态托管"));
+        row1.Children.Add(MakeChip(Loc.Pick("SQL 读写", "SQL read/write")));
+        row1.Children.Add(MakeChip(Loc.Pick("静态托管", "Static hosting")));
         var row2 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        row2.Children.Add(MakeChip("实时推送"));
-        row2.Children.Add(MakeChip("反向代理"));
+        row2.Children.Add(MakeChip(Loc.Pick("实时推送", "Live updates")));
+        row2.Children.Add(MakeChip(Loc.Pick("反向代理", "Reverse proxy")));
 
         var clear = new Button
         {
-            Content = "清空",
+            Content = Loc.Pick("清空", "Clear"),
             CornerRadius = new(10),
             Padding = new(12, 6, 12, 6),
             Background = Brush(0xFFF4F7FC),
@@ -727,7 +761,7 @@ public sealed partial class ArchitectureView : UserControl
 
         var save = new Button
         {
-            Content = "保存",
+            Content = Loc.Pick("保存", "Save"),
             CornerRadius = new(10),
             Padding = new(14, 6, 14, 6),
             Background = Brush(0xFF096ADE),
@@ -797,8 +831,8 @@ public sealed partial class ArchitectureView : UserControl
                 CornerRadius = new(9), Height = 34, Width = 34, Padding = new(0),
                 Content = new FontIcon { Glyph = "\uE70F", FontSize = 14, Foreground = Brush(0xFF284673) }
             };
-            ToolTipService.SetToolTip(edit, "编辑标注");
-            AutomationProperties.SetName(edit, $"编辑标注 {EdgeLabel(edge)}");
+            ToolTipService.SetToolTip(edit, Loc.Pick("编辑标注", "Edit label"));
+            AutomationProperties.SetName(edit, (Loc.English ? $"Edit label {EdgeLabel(edge)}" : $"编辑标注 {EdgeLabel(edge)}"));
             Grid.SetColumn(edit, 1);
             edit.Click += (_, _) =>
             {
@@ -812,8 +846,8 @@ public sealed partial class ArchitectureView : UserControl
                 CornerRadius = new(9), Height = 34, Width = 34, Padding = new(0),
                 Content = new FontIcon { Glyph = "\uE74D", FontSize = 14, Foreground = Brush(0xFFC3324C) }
             };
-            ToolTipService.SetToolTip(delete, "删除连线");
-            AutomationProperties.SetName(delete, $"删除 {EdgeLabel(edge)}");
+            ToolTipService.SetToolTip(delete, Loc.Pick("删除连线", "Remove link"));
+            AutomationProperties.SetName(delete, (Loc.English ? $"Remove {EdgeLabel(edge)}" : $"删除 {EdgeLabel(edge)}"));
             Grid.SetColumn(delete, 2);
             delete.Click += (_, _) => Disconnect(edge);
             row.Children.Add(delete);
@@ -831,7 +865,7 @@ public sealed partial class ArchitectureView : UserControl
         ConnectMode.IsChecked = false;
         RefreshWires();
         Select(null);
-        Hint.Text = $"已删除连线  {EdgeLabel(edge)}";
+        Hint.Text = (Loc.English ? $"Link removed  {EdgeLabel(edge)}" : $"已删除连线  {EdgeLabel(edge)}");
         Changed?.Invoke(_board);
     }
 

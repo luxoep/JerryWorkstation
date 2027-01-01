@@ -2,6 +2,12 @@
 
 [English](README.md) · **简体中文**
 
+**[双语体验版 v2.5.2.1](https://github.com/luxoep/JerryWorkstation/releases/tag/v2.5.2.1)** · [签名 MSIX](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2.1/JerryWorkstation-2.5.2.1-x64.msix) · [公钥证书 CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2.1/JerryWorkstation-2.5.2.1-x64.cer) · [校验清单](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2.1/SHA256SUMS.txt) · [体验版源码](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2.1/JerryWorkstation-2.5.2.1-source.zip)
+
+体验版支持中英文切换、八类技术筛选和架构预览。安装后会更新现有工作台，请先[备份项目](docs/guides/MSIX.md#备份数据)。[查看体验版用法和构建参数](docs/guides/StackPreview.md)
+
+## 正式版 v2.5.2
+
 Jerry Workstation 是一款基于 C#、.NET 8、WinUI 3 与 SQLite 的 Windows 桌面工作台，适合现场梳理需求、设计架构和向客户演示方案。浅色悬浮导航可切换五个工作区，右侧的**全局购物车**支持自定义方案分组。所有选型、画布连线、多分组对比、部署拓扑与 Markdown 导出均可完全离线运行，仅在查阅或在线复核 [Jerry 开发笔记](https://luxoep.github.io/zh-Hans/docs/intro) 原文出处时需要联网。
 
 **[下载签名 MSIX · 2.5.2.0](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.msix)** · **[下载公钥证书 · CER](https://github.com/luxoep/JerryWorkstation/releases/download/v2.5.2/JerryWorkstation-2.5.2.0-x64.cer)** · [从仓库下载同一证书](https://github.com/luxoep/JerryWorkstation/raw/refs/heads/main/packaging/JerryWorkstation-Professional.cer)
